@@ -1,5 +1,4 @@
 import AppKit
-import Highlightr
 import Markdown
 
 /// The renderer lowering a swift-markdown AST into an AppKit
@@ -86,22 +85,6 @@ public struct MarkdownRenderer {
 
     public init(style: Style) {
         self.style = style
-    }
-
-    /// The shared Highlightr instance. ViewerPanel swaps the whole instance
-    /// via `configure` before the first render (`--theme` /
-    /// `--no-highlight`); one process shows one panel, so no write follows,
-    /// and nonisolated(unsafe) rides on the single UI thread.
-    nonisolated(unsafe) fileprivate static var syntaxHighlighter = SyntaxHighlighter()
-
-    public static func configureSyntaxHighlighter(theme: String?,
-                                                  enabled: Bool) {
-        if !enabled {
-            syntaxHighlighter = SyntaxHighlighter(disabled: true)
-            return
-        }
-        syntaxHighlighter = SyntaxHighlighter(
-            theme: theme ?? "atom-one-dark")
     }
 
     public func render(_ text: String) -> NSAttributedString {
@@ -337,32 +320,10 @@ private struct Visitor: MarkupVisitor {
             result.append(labelAttr)
         }
 
-        let highlighted = MarkdownRenderer.syntaxHighlighter
-            .highlight(code, language: codeBlock.language)
-
-        let codeAttr: NSMutableAttributedString
-        if let hl = highlighted {
-            codeAttr = NSMutableAttributedString(attributedString: hl)
-            let cr = NSRange(location: 0, length: codeAttr.length)
-            // Highlightr's own `.backgroundColor` (the theme bg) doubles
-            // dirtily with the textBlock bg — remove it.
-            codeAttr.removeAttribute(.backgroundColor, range: cr)
-            // Unify the font to SF Mono / baseFontSize while keeping bold /
-            // italic traits.
-            codeAttr.enumerateAttribute(.font, in: cr) { value, range, _ in
-                let original = (value as? NSFont) ?? monoFont
-                let traits = original.fontDescriptor.symbolicTraits
-                let base = monoFont.fontDescriptor.withSymbolicTraits(traits)
-                let font = NSFont(descriptor: base, size: style.baseFontSize)
-                    ?? monoFont
-                codeAttr.addAttribute(.font, value: font, range: range)
-            }
-        } else {
-            codeAttr = NSMutableAttributedString(string: code, attributes: [
-                .font: monoFont,
-                .foregroundColor: style.foreground,
-            ])
-        }
+        let codeAttr = NSMutableAttributedString(string: code, attributes: [
+            .font: monoFont,
+            .foregroundColor: style.foreground,
+        ])
         // The cell ends with \n to terminate the paragraph (the textBlock
         // boundary). Without it, the next block joins the same paragraph and
         // the cell never closes.
@@ -619,34 +580,3 @@ private struct Visitor: MarkupVisitor {
     }
 }
 
-/// A thin wrapper holding exactly one Highlightr (highlight.js +
-/// JavaScriptCore) instance. The theme swaps from the CLI (`--theme`);
-/// `--no-highlight` puts it in disabled mode, always returning nil (and
-/// skipping the Highlightr boot). MarkupVisitor requires non-isolation, so
-/// this stays non-isolated too.
-final class SyntaxHighlighter {
-    private let highlightr: Highlightr?
-    private let disabled: Bool
-
-    init(theme: String = "atom-one-dark", disabled: Bool = false) {
-        self.disabled = disabled
-        if disabled {
-            self.highlightr = nil
-        } else {
-            self.highlightr = Highlightr()
-            _ = highlightr?.setTheme(to: theme)
-        }
-    }
-
-    /// With a language hint, highlight as specified. Without one, do nothing
-    /// and return nil (auto-detect breeds unintended highlighting — off).
-    /// Disabled mode also always returns nil. The caller falls back to plain
-    /// mono on nil.
-    func highlight(_ code: String, language: String?) -> NSAttributedString? {
-        guard !disabled else { return nil }
-        let lang = (language ?? "").trimmingCharacters(in: .whitespaces)
-        guard !lang.isEmpty else { return nil }
-        return highlightr?.highlight(code, as: lang.lowercased(),
-                                     fastRender: true)
-    }
-}

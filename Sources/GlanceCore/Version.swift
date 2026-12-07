@@ -10,5 +10,5 @@
 /// `version-sync` job fails the main run when the two differ. 0.2.0 sat
 /// here through v0.3.0 and v1.0.0 before that job existed.
 public enum GlanceVersion {
-    public static let current = "1.0.1"
+    public static let current = "2.0.0"
 }

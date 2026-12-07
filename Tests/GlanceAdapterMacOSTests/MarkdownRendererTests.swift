@@ -115,6 +115,28 @@ final class MarkdownRendererTests: XCTestCase {
         XCTAssertTrue(out.string.contains("let x = 1"))
     }
 
+    func testCodeBlockWithLanguageIsOneFontInForeground() {
+        // The fence language feeds the label only: the body is one mono
+        // font in `foreground`, with no per-token runs.
+        let code = "let x = \"s\" // note"
+        let out = render("```swift\n\(code)\n```")
+        let body = (out.string as NSString).range(of: code)
+        XCTAssertEqual(body.length, (code as NSString).length)
+        var colorRun = NSRange()
+        let fg = out.attribute(.foregroundColor, at: body.location,
+                               longestEffectiveRange: &colorRun,
+                               in: body) as? NSColor
+        XCTAssertEqual(fg, Self.testStyle.foreground)
+        XCTAssertEqual(colorRun, body)
+        var fontRun = NSRange()
+        let font = out.attribute(.font, at: body.location,
+                                 longestEffectiveRange: &fontRun,
+                                 in: body) as? NSFont
+        XCTAssertEqual(font, NSFont.monospacedSystemFont(
+            ofSize: Self.testStyle.baseFontSize, weight: .regular))
+        XCTAssertEqual(fontRun, body)
+    }
+
     func testCodeBlockWithoutLanguageHasNoLabel() {
         // No language → no label paragraph: the output is the code alone.
         let out = render("```\nplain code\n```")

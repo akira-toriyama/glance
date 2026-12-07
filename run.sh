@@ -17,7 +17,7 @@ case "${1:-}" in
     ""|-d|--demo)
         ./build.sh
         # A demo showing glance's current abilities on one screen — GFM +
-        # syntax highlight + table + blockquote + task list together.
+        # code blocks + table + blockquote + task list together.
         # No auto-close, so it stays until the user dismisses explicitly.
         # It is the dev loop, so GLANCE_DEBUG=1 — traces of args / stdin /
         # panel frame / dismiss go to stderr + /tmp/glance.log (a normal
@@ -30,7 +30,7 @@ case "${1:-}" in
 Shows `some-cmd`'\''s output in a non-activating panel. **Focus** is never
 stolen, so you can keep typing in the original app.
 
-## syntax highlight
+## code blocks
 
 ```swift
 import Foundation
@@ -58,7 +58,7 @@ def fibonacci(n: int) -> list[int]:
 | ~~deprecated~~ | n/a |
 
 - [x] swift-markdown adopted
-- [x] syntax highlighting via Highlightr
+- [x] language label on code blocks
 - [ ] you close this with Esc
 
 > blockquote: left bar + muted color.

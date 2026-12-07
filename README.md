@@ -33,18 +33,14 @@ Add panel screenshots to docs/img/ and reference them here, e.g.:
 - **Soft dark chrome** — the panel + Markdown role colours derive from a
   fixed [sill](https://github.com/akira-toriyama/sill) preset
   (`catppuccin-mocha`, the app family's shared theming library), forced
-  `darkAqua` for predictable contrast. Fixed look (no theme switching);
-  the Highlightr code theme below stays orthogonal
+  `darkAqua` for predictable contrast. Fixed look (no theme switching)
 - **Full GFM Markdown** with `--markdown`: headings, bold/italic,
   inline & block code, blockquote (left bar), lists, **tables**,
   **task lists** (`- [x]`), **strikethrough**, links — via Apple's
   [swift-markdown](https://github.com/swiftlang/swift-markdown)
-- **Syntax highlighting** in code blocks via
-  [Highlightr](https://github.com/raspu/Highlightr) (highlight.js +
-  JavaScriptCore). Language hint from the fence (` ```swift `) drives
-  the lexer; no-hint blocks stay plain
-- **VSCode-style language label** in the top-right corner of each
-  fenced code block
+- **Code blocks** in one monospace font and one color (no syntax
+  highlighting). The fence language (` ```swift `) shows as a
+  VSCode-style label in the top-right corner of the block
 - **Anchor + sizing** via `--at <x> <y>` (Cocoa coords) + `--width` /
   `--height`. Anchors are auto-clamped to `visibleFrame`
 - **Auto-size height** to content (clamped 80–600pt) when `--height`
@@ -60,10 +56,6 @@ Add panel screenshots to docs/img/ and reference them here, e.g.:
   `--auto-close`.
 - **Tunable typography** via `--font-size <pt>` (markdown headings scale
   relative to this)
-- **Tunable code theme** via `--theme <name>` (any highlight.js theme
-  bundled with Highlightr; default `atom-one-dark`)
-- **Skip syntax highlight** via `--no-highlight` (faster start, plain
-  monospace code blocks)
 - **Auto-close** via `--auto-close <seconds>`
 - **No network**. Reads stdin only; upstream pipeline does the fetching
 - **No Accessibility permission**. Just AppKit / stdin
@@ -116,7 +108,7 @@ cd ~/dev/glance
 ## CLI
 
 ```
-glance 1.0.1 — display stdin in a non-activating macOS popover
+glance 2.0.0 — display stdin in a non-activating macOS popover
 
 glance reads stdin and shows it in a floating NSPanel. The panel does
 NOT take keyboard focus from the source app, so it's safe to use as
@@ -139,11 +131,6 @@ FLAGS
                        clamped 80–600pt; > 0)
   --font-size <pt>     body font size (default 16; markdown
                        headings scale relative to this; > 0)
-  --theme <name>       Highlightr theme for code blocks (default
-                       atom-one-dark). Try: nord, monokai-sublime,
-                       vs2015, github-dark, etc.
-  --no-highlight       skip syntax highlighting entirely (faster
-                       start, no JSCore boot)
   --hud                borderless rounded-corner mode for short
                        toast-style display (no title bar)
   --sticky             only the title-bar X button dismisses the
@@ -206,15 +193,9 @@ The panel goes away when:
   pipe non-empty text. Empty stdin is a deliberate no-op.
 - **Panel steals focus**: shouldn't happen by design (`.nonactivatingPanel`).
   If it does, file a bug with reproduction.
-- **Markdown looks plain (no highlight)**: language-less fenced blocks
-  (` ``` ` with no `swift` / `python` / etc) stay plain mono by design.
-  Add a fence language hint to opt into syntax highlight.
 - **Long code line doesn't wrap nicely**: code blocks wrap at the
   character (not word) boundary, which is intentional — code rarely has
   meaningful word boundaries. If you want no wrap, pre-format upstream.
-- **Highlightr first call is slow**: the JavaScriptCore context warms
-  up on the first highlighted block (~30–100ms). Subsequent blocks in
-  the same process are instant.
 - **Want to see what glance is doing**: set `GLANCE_DEBUG=1`
   (e.g. `… | GLANCE_DEBUG=1 glance …`) to trace argument parsing, stdin
   size, the final (clamped) panel frame, and dismissal — to stderr and
@@ -243,8 +224,6 @@ swift test                 # XCTest (GlanceCoreTests + GlanceAdapterMacOSTests);
   justified in the PR that adds it):
   - [swift-markdown](https://github.com/swiftlang/swift-markdown)
     (Apache-2) — CommonMark + GFM parser
-  - [Highlightr](https://github.com/raspu/Highlightr)
-    (MIT) — highlight.js + JavaScriptCore wrapper
   - [sill](https://github.com/akira-toriyama/sill) (MIT) — the app
     family's shared theming (`Palette` / `PaletteKit`; one fixed preset)
 - Commit convention: gitmoji-driven

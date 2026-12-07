@@ -114,8 +114,9 @@ The display processing under `--markdown`. Parses to an AST with
 (`MarkupVisitor`) into `NSAttributedString` (hand-rolled because tables /
 task lists / strikethrough never render through the stock API). Colors come
 from the sill-derived `Style` (`foreground` / `tertiary` / `primary` /
-`border`); code blocks highlight via `Highlightr` (falling back to plain
-mono when the highlighter fails or the language is unknown).
+`border`). A code block is one mono font in `foreground`, with no syntax
+highlighting; its fence language shows only as a label in the top-right
+corner of the block.
 - Code: [`Sources/GlanceAdapterMacOS/MarkdownRenderer.swift`](../Sources/GlanceAdapterMacOS/MarkdownRenderer.swift)
 - **Don't call it:** rich text, html render, `NSAttributedString(markdown:)`
 
@@ -166,19 +167,6 @@ The base body font size (default 16pt). Markdown headings are specified as
 multipliers, so the whole hierarchy scales while keeping its relative
 steps.
 - **Don't call it:** text size, scale
-
-### `--theme <name>`
-The Highlightr theme name for code blocks (default `atom-one-dark`).
-Stock highlight.js themes: `nord` / `monokai-sublime` / `vs2015` /
-`github-dark`, …. An unknown name is a silent Highlightr no-op (previous
-theme kept).
-- **Don't call it:** color scheme, syntax theme
-
-### `--no-highlight`
-The flag disabling syntax highlighting entirely. Every code block becomes
-plain mono, and the `Highlightr` (JSCore) boot is skipped — the fastest
-mode.
-- **Don't call it:** plain mode, raw code
 
 ### `--hud`
 Borderless HUD mode. Drops the title bar / close button / resize for a

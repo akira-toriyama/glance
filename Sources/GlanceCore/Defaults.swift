@@ -17,6 +17,4 @@ public enum Defaults {
     /// NSTextView container inset (x / y), both sides.
     public static let textInsetX: Double = 18
     public static let textInsetY: Double = 14
-    /// Highlightr theme for `--theme` when unset.
-    public static let theme = "atom-one-dark"
 }
