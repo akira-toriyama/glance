@@ -154,8 +154,19 @@ public final class ViewerPanel {
             root.layer?.masksToBounds = true
         }
 
+        root.addSubview(makeScroll(
+            attributed: attributed, size: frame.size, fontSize: fontSize,
+            textColor: palette.foreground))
+        return root
+    }
+
+    /// Internal, not private, for the test target: text taller than the
+    /// panel has to lay out in full, or its tail cannot be scrolled to.
+    static func makeScroll(attributed: NSAttributedString, size: NSSize,
+                           fontSize: CGFloat,
+                           textColor: NSColor) -> NSScrollView {
         // Transparent, so the root's fixed dark shows through.
-        let scroll = NSScrollView(frame: NSRect(origin: .zero, size: frame.size))
+        let scroll = NSScrollView(frame: NSRect(origin: .zero, size: size))
         scroll.hasVerticalScroller = true
         scroll.borderType = .noBorder
         scroll.drawsBackground = false
@@ -169,19 +180,29 @@ public final class ViewerPanel {
         let textStorage = NSTextStorage()
         let layoutManager = GlanceLayoutManager()
         textStorage.addLayoutManager(layoutManager)
-        let textContainer = NSTextContainer(size: scroll.bounds.size)
+        // Unbounded height: a container as tall as the panel lays out the
+        // first panel-height of text and drops the rest.
+        let textContainer = NSTextContainer(size: NSSize(
+            width: size.width, height: .greatestFiniteMagnitude))
         textContainer.widthTracksTextView = true
         layoutManager.addTextContainer(textContainer)
 
         let textView = NSTextView(frame: scroll.bounds,
                                   textContainer: textContainer)
+        // `init(frame:textContainer:)` leaves the view at its frame height;
+        // it has to grow with the text for the scroll view to have a range.
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.minSize = NSSize(width: 0, height: size.height)
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude,
+                                  height: CGFloat.greatestFiniteMagnitude)
         textView.autoresizingMask = [.width]
         textView.isEditable = false
         textView.isSelectable = true
         textView.drawsBackground = false
         textView.textContainerInset = bodyTextInset
         textView.font = .systemFont(ofSize: fontSize)
-        textView.textColor = palette.foreground
+        textView.textColor = textColor
         textView.usesFindBar = true
 
         textView.textStorage?.setAttributedString(attributed)
@@ -191,8 +212,7 @@ public final class ViewerPanel {
         // blockquote's muted — hands off.
 
         scroll.documentView = textView
-        root.addSubview(scroll)
-        return root
+        return scroll
     }
 
     private static func renderAttributed(text: String,

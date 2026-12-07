@@ -56,7 +56,8 @@ Sources/
 Tests/GlanceCoreTests/    ArgsTests / HelpTextTests / PanelGeometryTests.
 Tests/GlanceAdapterMacOSTests/
                           MarkdownRendererTests: AST → attributed-string
-                          contracts.
+                          contracts. ViewerPanelTests: text taller than
+                          the panel lays out in full.
 ```
 
 ## Build / Run
