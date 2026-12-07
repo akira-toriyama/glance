@@ -30,11 +30,6 @@ public struct Args: Equatable {
     public var copy = false
     /// Always > 0 when set.
     public var fontSize: Double?
-    /// Highlightr theme name (a stock highlight.js theme).
-    public var theme: String?
-    /// No syntax highlighting at all (every code block is plain mono).
-    /// Skips booting Highlightr, so it is the fastest.
-    public var noHighlight = false
     /// Borderless HUD mode. Drops titleBar / closable / resizable for a
     /// rounded "notification-like" rectangle. For short toasts.
     public var hud = false
@@ -145,13 +140,6 @@ public func parseArgs(_ argv: [String]) throws(ArgsParseError) -> ArgsAction {
             args.height = try cursor.takePositive(for: flag)
         case "--font-size":
             args.fontSize = try cursor.takePositive(for: flag)
-        case "--theme":
-            // An unknown name is a silent Highlightr no-op (previous theme
-            // kept), so the parser cannot validate it; callers pass a
-            // correct name.
-            args.theme = try cursor.takeValue(for: flag)
-        case "--no-highlight":
-            args.noHighlight = true
         case "--hud":
             args.hud = true
         case "--sticky":

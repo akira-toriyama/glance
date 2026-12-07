@@ -32,11 +32,6 @@ public enum HelpText {
                                clamped \(minH)–\(maxH)pt; > 0)
           --font-size <pt>     body font size (default \(fontSize); markdown
                                headings scale relative to this; > 0)
-          --theme <name>       Highlightr theme for code blocks (default
-                               \(Defaults.theme)). Try: nord, monokai-sublime,
-                               vs2015, github-dark, etc.
-          --no-highlight       skip syntax highlighting entirely (faster
-                               start, no JSCore boot)
           --hud                borderless rounded-corner mode for short
                                toast-style display (no title bar)
           --sticky             only the title-bar X button dismisses the

@@ -35,8 +35,7 @@ public final class ViewerPanel {
 
     /// One fixed dark sill preset (catppuccin-mocha, #1E1E2E ≈ the old
     /// hand-tuned #1E1E1E) and no theme switching: glance is a transient
-    /// result-view popover, not a themed surface. Highlightr's `--theme`
-    /// (code syntax) is a separate axis and stays untouched.
+    /// result-view popover, not a themed surface.
     ///
     /// A typed `Theme`, not a name string: `paletteFor` is total over
     /// strings and silently falls back to `terminal` when a theme leaves
@@ -59,11 +58,6 @@ public final class ViewerPanel {
         self.text = text
         self.onDismiss = onDismiss
         let palette = Self.chromePalette()
-        // Before rendering: MarkdownRenderer reads the highlighter at render
-        // time. `--no-highlight` never boots Highlightr (the JSCore start is
-        // the slow part).
-        MarkdownRenderer.configureSyntaxHighlighter(
-            theme: args.theme ?? Defaults.theme, enabled: !args.noHighlight)
         let fontSize = CGFloat(args.fontSize ?? Defaults.fontSize)
         let attributed = Self.renderAttributed(
             text: text, markdown: args.markdown, fontSize: fontSize,

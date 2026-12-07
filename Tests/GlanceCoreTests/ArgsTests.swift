@@ -100,35 +100,6 @@ final class ArgsTests: XCTestCase {
         }
     }
 
-    func testThemeFlag() throws {
-        guard case .viewer(let a) = try parseArgs(
-            ["--theme", "monokai-sublime"]) else {
-            return XCTFail("expected .viewer")
-        }
-        XCTAssertEqual(a.theme, "monokai-sublime")
-    }
-
-    func testThemeMissingValue() {
-        XCTAssertThrowsError(try parseArgs(["--theme"])) { error in
-            XCTAssertEqual(error as? ArgsParseError,
-                           .missingValue("--theme"))
-        }
-    }
-
-    func testNoHighlightFlag() throws {
-        guard case .viewer(let a) = try parseArgs(["--no-highlight"]) else {
-            return XCTFail("expected .viewer")
-        }
-        XCTAssertTrue(a.noHighlight)
-    }
-
-    func testNoHighlightDefaultsFalse() throws {
-        guard case .viewer(let a) = try parseArgs([]) else {
-            return XCTFail("expected .viewer")
-        }
-        XCTAssertFalse(a.noHighlight)
-    }
-
     func testHudFlag() throws {
         guard case .viewer(let a) = try parseArgs(["--hud"]) else {
             return XCTFail("expected .viewer")

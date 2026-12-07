@@ -48,9 +48,9 @@ Sources/
   GlanceAdapterMacOS/     ViewerPanel: creates the NSPanel / mounts the
                           NSTextView / dismisses via NSEvent monitors
                           (click-outside, Esc). MarkdownRenderer (the
-                          swift-markdown → NSAttributedString visitor +
-                          Highlightr) and GlanceLayoutManager (inline-code
-                          pills). AppKit lives only here.
+                          swift-markdown → NSAttributedString visitor)
+                          and GlanceLayoutManager (inline-code pills).
+                          AppKit lives only here.
   GlanceApp/              @main: parse argv → read stdin → boot NSApp →
                           ViewerPanel.present. Lifecycle.
 Tests/GlanceCoreTests/    ArgsTests / HelpTextTests / PanelGeometryTests.
@@ -101,8 +101,8 @@ verify with `swift build` + binary probes and read the test result off CI.
 ## Architecture (constraints)
 
 - **macOS 26+ (Tahoe+)** — because sill's `Palette` / `PaletteKit` carry a
-  macOS 26 floor (t-tbar). `.nonactivatingPanel` + the `swift-markdown` /
-  `Highlightr` rendering also run inside this floor.
+  macOS 26 floor (t-tbar). `.nonactivatingPanel` + the `swift-markdown`
+  rendering also run inside this floor.
 - **One-shot CLI**: finish reading stdin → NSApp.run() → user dismiss →
   ViewerPanel's `onDismiss` → NSApp.terminate(nil) in GlanceApp → process
   exit. The adapter closes its panel and never terminates NSApp itself.
@@ -117,10 +117,20 @@ verify with `swift build` + binary probes and read the test result off CI.
 - **Markdown rendering**: a hand-rolled visitor (`MarkdownRenderer`'s
   `MarkupVisitor`) lowers the `swift-markdown` AST to `NSAttributedString`
   (hand-rolled rather than the stock API, for tables / task lists /
-  strikethrough). Code blocks highlight via `Highlightr` (controlled by
-  `--theme` / `--no-highlight`). Colors ride the sill roles (`foreground` /
+  strikethrough). A code block is one mono font in `foreground`, with no
+  syntax highlighting; its fence language shows only as a label in the
+  top-right corner of the block. Colors ride the sill roles (`foreground` /
   `tertiary` / `primary` / `border`) for dark-mode tracking (never
   `labelColor`).
+- **The binary runs alone**: `install.sh`, the tap formula and the release
+  asset each place the `glance` binary and nothing else, so glance reads
+  no file from beside it at run time. A SwiftPM dependency that carries
+  resources builds a `.bundle`, and the dependency's generated accessor
+  looks for that bundle next to the binary. When the bundle is absent, the
+  process traps: v1.0.0 exited 133 on every input that shows a panel,
+  because Highlightr's bundle was absent (measured 2026-12-07). build.yml's
+  "Binary alone shows a panel" step runs the binary from an empty directory
+  with `.build` moved away.
 - **Empty stdin is a no-op**: never show an empty panel when the pipeline
   upstream produced nothing (= quiet exit 0).
 - **No network calls**: HTTP is the pipeline upstream's job; glance only
@@ -134,13 +144,15 @@ verify with `swift build` + binary probes and read the test result off CI.
   read-only viewer.
 - **Interaction**: a link click is acceptable; anything beyond belongs in a
   Raycast extension or similar.
+- **Syntax highlighting**: code blocks have no syntax highlighting until
+  the user asks for it (user decision 2026-12-07; the two candidate ways to
+  add it are recorded in furrow t-ma6k).
 
 ## CLI surface
 
 The flag reference is `glance --help`, rendered by `HelpText.render` in
 GlanceCore from `Defaults` (panel width / body font size / auto-height
-clamp / title-bar slack / text inset / code theme live there and nowhere
-else).
+clamp / title-bar slack / text inset live there and nowhere else).
 README § CLI is that output pasted verbatim; build.yml diffs the two, so a
 help change is a README change in the same PR. This file carries no
 third copy — only the rules the text cannot show:
@@ -213,7 +225,7 @@ no Log.swift of its own.
 
 | File | Role |
 |---|---|
-| `build.yml` | on PR: `./build.sh` + `swift test` + a `--version` sanity check + README § CLI ≡ `--help` diff, on a macos runner |
+| `build.yml` | on PR: `./build.sh` + `swift test` + a `--version` sanity check + README § CLI ≡ `--help` diff + a panel shown by the binary alone, on a macos runner |
 | `shellcheck.yml` | lint the shell scripts |
 | `commit-lint.yml` | commit / PR titles follow the convention (delegated to the reusable) |
 | `glossary.yml` | build the glossary SPA from `docs/glossary.md` and deploy to GitHub Pages (PRs build only) |

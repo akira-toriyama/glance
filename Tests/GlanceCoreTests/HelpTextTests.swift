@@ -10,8 +10,6 @@ final class HelpTextTests: XCTestCase {
         XCTAssertTrue(help.contains("(default \(Int(Defaults.fontSize));"))
         XCTAssertTrue(help.contains(
             "clamped \(Int(Defaults.minHeight))–\(Int(Defaults.maxHeight))pt"))
-        XCTAssertTrue(help.contains("(default\n"), "theme default wraps")
-        XCTAssertTrue(help.contains("\(Defaults.theme))."))
     }
 
     func testHelpListsEveryFlagParseArgsAccepts() throws {
@@ -19,15 +17,14 @@ final class HelpTextTests: XCTestCase {
         // Every flag parseArgs knows must be documented; unknown flags are
         // loud (exit 2), so an undocumented one is unreachable for users.
         let flags = ["--title", "--at", "--markdown", "--copy", "--auto-close",
-                     "--width", "--height", "--font-size", "--theme",
-                     "--no-highlight", "--hud", "--sticky", "--version",
-                     "--help"]
+                     "--width", "--height", "--font-size", "--hud",
+                     "--sticky", "--version", "--help"]
         for flag in flags {
             XCTAssertTrue(help.contains("  \(flag)"), flag)
         }
         // And each documented flag really parses (a stale help line would
         // list a flag that no longer exists).
-        for flag in ["--markdown", "--copy", "--no-highlight", "--hud", "--sticky"] {
+        for flag in ["--markdown", "--copy", "--hud", "--sticky"] {
             guard case .viewer = try parseArgs([flag]) else {
                 return XCTFail("\(flag) no longer parses")
             }
