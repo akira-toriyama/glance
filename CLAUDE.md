@@ -70,7 +70,7 @@ Builds are SwiftPM (`swift build -c release`). `build.sh` wraps it: places
 | `./build.sh` | swift build → cp to `bin/glance` → codesign (persistent / ad-hoc) |
 | `./run.sh` (bare) / `--demo` | build + verbose demo (`GLANCE_DEBUG=1`; panel + stderr + `/tmp/glance.log`). The analogue of other apps' `./run.sh` (launch) |
 | `./run.sh --install` / `-i` | delegates to `install.sh` (place into `~/.local/bin/glance`, quiet). The analogue of other apps' brew install |
-| `./stop.sh` | `pkill` any stuck panel. Normally user dismiss self-terminates |
+| `./stop.sh` | For a stuck panel: stop every running glance. Normally user dismiss self-terminates |
 | `./install.sh` | build → place into `~/.local/bin/glance` |
 | `./setup-signing-cert.sh` | create the persistent self-signed identity (`glance-dev`) and let `codesign` use its key; asks for the login password once, on a terminal, only when the key still needs it |
 | `./scripts/build-icon.sh` | generate `AppIcon.icns` from an SF Symbol (`text.viewfinder` / amber) |
