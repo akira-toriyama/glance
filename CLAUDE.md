@@ -234,7 +234,7 @@ no Log.swift of its own.
 | `release.yml` | delegates to glyph's reusable (binary mode) — semver/notes derived from gitmoji, rolling draft upserted. Its `version-sync` job fails when `GlanceVersion.current` (`Sources/GlanceCore/Version.swift`) ≠ the draft's tag: the PR that moves the verdict bumps the constant (glyph never rewrites source; the tap formula's `brew test` asserts `--version`) |
 | `update-tap.yml` | auto-bump `akira-toriyama/homebrew-tap` after a release publishes |
 
-The other five (`actionlint.yml` / `repo-policy.yml` / `task-status.yml` /
+The other five (`actionlint.yml` / `repo-policy.yml` / `task-lane.yml` /
 `version-preview.yml` / `zizmor.yml`), plus `commit-lint.yml` and
 `taplo.yml` above, are fleet-synced canonicals: never edit the per-repo
 copy — change the source in `akira-toriyama/.github` and let fleet-sync
