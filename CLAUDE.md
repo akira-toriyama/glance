@@ -69,7 +69,6 @@ build は SwiftPM（`swift build -c release`）。`build.sh` はそれを包み�
 | `./stop.sh` | panel が残って消えないとき用: 動いている glance をすべて止める。ふだんはユーザーの dismiss で自分から終了する |
 | `./install.sh` | build → `~/.local/bin/glance` に置く |
 | `./setup-signing-cert.sh` | 永続する self-signed の identity（`glance-dev`）を作り、`codesign` がその鍵を使えるようにする。login password は、鍵にまだ必要なときだけ、端末で 1 度だけ尋ねる |
-| `./scripts/build-icon.sh` | SF Symbol（`text.viewfinder` / amber）から `AppIcon.icns` を生成する |
 
 `setup-signing-cert.sh` は、鍵に `apple:` が無いときだけ、端末で login password を尋ね、鍵の partition list を
 `apple-tool:,apple:,codesign:` に広げる。`security import -A` は partition list を `apple-tool:` のままにし、
@@ -194,8 +193,8 @@ README § CLI はその出力をそのまま貼ったもので、build.yml が�
 `akira-toriyama/.github` にある元を変えて、fleet-sync に行き渡らせる。
 
 `update-tap.yml` には `HOMEBREW_TAP_DEPLOY_KEY` が要る（tap の write 権限の deploy key の秘密鍵の側。fleet-sync が各 repo に
-配る — t-6bhz）。これも、非推奨の `HOMEBREW_TAP_TOKEN` も設定されていないと、run は直し方を示してはっきり失敗する。
-黙った skip は無い。
+配る — t-6bhz）。認証はこの鍵だけで、repo にこの secret が無ければ、run は tap を checkout する前に、直し方を示して
+失敗する。
 
 ## 参照（house style の出どころ）
 
@@ -207,8 +206,7 @@ glance の style は、意図して次のものに揃えている:
 - [wand](https://github.com/akira-toriyama/wand) — gesture + launcher
 
 共通するもの: SwiftPM の 3 層の分割 / 英語のみの docs（fleet の doc-consistency policy） / `run.sh` `stop.sh` /
-`scripts/build-icon.sh` / SF Symbol の icon。`--help` `--version` の CLI / commit-msg hook / 複数の workflow による CI /
-repo の外に置く Homebrew tap も共通する。
+`--help` `--version` の CLI / commit-msg hook / 複数の workflow による CI / repo の外に置く Homebrew tap。
 
 連携の相手（glance から見て）:
 

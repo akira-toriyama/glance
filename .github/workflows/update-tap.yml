@@ -10,10 +10,11 @@ name: update-tap
 #
 # Replaces a custom bumper that predated the reusable. Everything it did is
 # subsumed: its latest-fetch is the reusable's own fallback branch, and
-# `glance-release-bot` was a cosmetic author string (auth is the PAT either
-# way). Its `2+2` diff-shape assert is obsoleted by the reusable's seds being
-# repo-qualified and first-match scoped, so collateral damage to the formula
-# can't happen rather than merely being detected after the fact. What's gained:
+# `glance-release-bot` was a cosmetic author string (the push authenticates
+# with the tap's deploy key, whoever the author is). Its `2+2` diff-shape
+# assert is obsoleted by the reusable's seds being repo-qualified and
+# first-match scoped, so collateral damage to the formula can't happen rather
+# than merely being detected after the fact. What's gained:
 # a 5-min timeout, pull-rebase retry (several repos write this tap, so a plain
 # push does go non-fast-forward), and a guard against bumping the tap BACKWARD.
 # See akira-toriyama/.github docs/release-tap-unification.md; task t-jd81.
