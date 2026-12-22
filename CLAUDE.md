@@ -193,8 +193,8 @@ README § CLI はその出力をそのまま貼ったもので、build.yml が�
 `akira-toriyama/.github` にある元を変えて、fleet-sync に行き渡らせる。
 
 `update-tap.yml` には `HOMEBREW_TAP_DEPLOY_KEY` が要る（tap の write 権限の deploy key の秘密鍵の側。fleet-sync が各 repo に
-配る — t-6bhz）。これも、非推奨の `HOMEBREW_TAP_TOKEN` も設定されていないと、run は直し方を示してはっきり失敗する。
-黙った skip は無い。
+配る — t-6bhz）。認証はこの鍵だけで、repo にこの secret が無ければ、run は tap を checkout する前に、直し方を示して
+失敗する。
 
 ## 参照（house style の出どころ）
 
