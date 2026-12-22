@@ -80,8 +80,8 @@ build は SwiftPM（`swift build -c release`）。`build.sh` はそれを包み�
 `SIGNING_CN` に書く。
 
 本番の配置も `~/.local/bin/glance`（daemon ではないので LaunchAgent は無い）か、Homebrew の
-`akira-toriyama/tap/glance`（formula は release tag の tarball を素の `swift build` で build し、
-`update-tap.yml` が formula を上げる）。
+`akira-toriyama/tap/glance`（formula は release tag の tarball を素の `swift build` で build する。
+formula の正本は [packaging/homebrew/glance.rb](packaging/homebrew/glance.rb)）。
 
 commit の前に、`swift build` と `swift test` の両方を手元で通す。どの toolchain で動くかと、`no such module 'XCTest'`
 で落ちたときの直し方は、hub の [docs/swift-toolchain.md](https://github.com/akira-toriyama/.github/blob/main/docs/swift-toolchain.md) にある。
@@ -184,7 +184,7 @@ README § CLI はその出力をそのまま貼ったもので、build.yml が�
 | `glossary.yml` | `docs/glossary.md` から glossary の SPA を build し、GitHub Pages に deploy する（PR では build だけ） |
 | `taplo.yml` | `**/*.toml` の TOML の lint（reusable に委ねる） |
 | `release.yml` | glyph の reusable（binary mode）に委ねる — semver/notes は gitmoji から導き、rolling draft を upsert する。`version-sync` の job は、`GlanceVersion.current`（`Sources/GlanceCore/Version.swift`）≠ draft の tag なら失敗する: 判定を動かす PR が定数を上げる（glyph は source を決して書き換えない。tap の formula の `brew test` が `--version` を assert する） |
-| `update-tap.yml` | release の publish の後に `akira-toriyama/homebrew-tap` を自動で上げる |
+| `update-tap.yml` | release の publish の後に、`packaging/homebrew/glance.rb` を `akira-toriyama/homebrew-tap` に写す |
 
 残りの 5 つ（`actionlint.yml` / `repo-policy.yml` / `task-lane.yml` / `version-preview.yml` / `zizmor.yml`）と、上の
 `commit-lint.yml` と `taplo.yml` は、fleet-sync が配る正本の写し。repo ごとの写しは決して編集せず、

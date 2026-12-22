@@ -228,7 +228,7 @@ swift test                 # XCTest (GlanceCoreTests + GlanceAdapterMacOSTests);
 - Commit convention: gitmoji-driven
   (`glyph hook install` writes a local commit-msg hook that validates it)
 - Release: `release.yml` → rolling draft. Publish in GitHub UI →
-  `update-tap.yml` bumps tap formula automatically
+  `update-tap.yml` copies `packaging/homebrew/glance.rb` to the tap
 - Version: `GlanceVersion.current` (`Sources/GlanceCore/Version.swift`) is
   what `--version` prints and what the tap formula's `brew test` asserts.
   The PR that moves the release verdict sets it to the tag the draft
