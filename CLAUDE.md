@@ -71,7 +71,7 @@ build は SwiftPM（`swift build -c release`）。`build.sh` はそれを包み�
 | `./run.sh`（引数なし） / `--demo` | build + verbose の demo（`GLANCE_DEBUG=1`。panel + stderr + `/tmp/glance.log`）。ほかのアプリの `./run.sh`（起動）にあたる |
 | `./run.sh --install` / `-i` | `install.sh` に委ねる（`~/.local/bin/glance` に置く、quiet）。ほかのアプリの brew install にあたる |
 | `./stop.sh` | panel が残って消えないとき用: 動いている glance をすべて止める。ふだんはユーザーの dismiss で自分から終了する |
-| `./install.sh` | build → `~/.local/bin/glance` に置く |
+| `./install.sh` | build → `~/.local/bin/glance` に置く。PATH に別の `glance` があれば何もしない |
 | `./setup-signing-cert.sh` | 永続する self-signed の identity（`glance-dev`）を作り、`codesign` がその鍵を使えるようにする。login password は、鍵にまだ必要なときだけ、端末で 1 度だけ尋ねる |
 
 `setup-signing-cert.sh` は、鍵に `apple:` が無いときだけ、端末で login password を尋ね、鍵の partition list を

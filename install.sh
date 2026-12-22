@@ -6,6 +6,17 @@ set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
 BIN="$HOME/.local/bin/glance"
 
+# Leave any other `glance` in charge: Homebrew's link, or a wrapper that
+# builds from source. A copy in ~/.local/bin could hide it.
+IFS=:
+for dir in $PATH; do
+    if [ -x "$dir/glance" ] && [ "$dir/glance" != "$BIN" ]; then
+        echo "glance is already installed: $dir/glance (nothing copied)"
+        exit 0
+    fi
+done
+unset IFS
+
 "$DIR/build.sh"
 
 mkdir -p "$HOME/.local/bin"

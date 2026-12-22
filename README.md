@@ -102,7 +102,7 @@ Or from source:
 ```sh
 git clone https://github.com/akira-toriyama/glance.git ~/dev/glance
 cd ~/dev/glance
-./install.sh   # → ~/.local/bin/glance
+./install.sh   # → ~/.local/bin/glance, unless another glance is on PATH
 ```
 
 ## CLI
