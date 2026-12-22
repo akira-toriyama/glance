@@ -25,6 +25,21 @@ final class ViewerPanelTests: XCTestCase {
 
     // MARK: - The auto height
 
+    func testTheAutoHeightIsTheTextAndItsMargins() throws {
+        let lines = (1...10).map { "line \($0)" }.joined(separator: "\n")
+        for hud in [false, true] {
+            for markdown in [false, true] {
+                var args = Args()
+                args.hud = hud
+                args.markdown = markdown
+                let shown = try panel(markdown ? lines.replacingOccurrences(of: "\n", with: "\n\n") : lines, args)
+                XCTAssertEqual(shown.content.height,
+                               shown.textHeight + CGFloat(Defaults.textInsetY) * 2, accuracy: 1,
+                               "hud \(hud), markdown \(markdown)")
+            }
+        }
+    }
+
     /// v2.0.1 measured the text 10pt wider than it laid it out: a line that
     /// wraps only in the panel was not counted, and under `--hud` the last
     /// one was out of sight.

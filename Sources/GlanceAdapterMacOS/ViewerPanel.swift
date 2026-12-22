@@ -88,8 +88,8 @@ public final class ViewerPanel {
                               args: Args) -> NSRect {
         let width = CGFloat(args.width ?? Defaults.width)
         let height = PanelGeometry.height(
-            naturalTextHeight: NSHostingView(rootView: text.frame(width: width))
-                .fittingSize.height - CGFloat(Defaults.textInsetY) * 2,
+            contentHeight: NSHostingView(rootView: text.frame(width: width))
+                .fittingSize.height,
             requested: args.height.map { CGFloat($0) },
             hud: args.hud)
         let content = NSRect(x: 0, y: 0, width: width, height: height)
