@@ -74,15 +74,10 @@ build は SwiftPM（`swift build -c release`）。`build.sh` はそれを包み�
 | `./install.sh` | build → `~/.local/bin/glance` に置く。PATH に別の `glance` があれば何もしない |
 | `./setup-signing-cert.sh` | 永続する self-signed の identity（`glance-dev`）を作り、`codesign` がその鍵を使えるようにする。login password は、鍵にまだ必要なときだけ、端末で 1 度だけ尋ねる |
 
-`setup-signing-cert.sh` は、鍵に `apple:` が無いときだけ、端末で login password を尋ね、鍵の partition list を
-`apple-tool:,apple:,codesign:` に広げる。`security import -A` は partition list を `apple-tool:` のままにし、
-それでは `codesign` が締め出される（ssh 越しでは `errSecInternalComponent`、GUI の session では SecurityAgent の
-ダイアログ。無人の再 build はそこで止まったままになる）。使える鍵なら、何も出さずに exit 0。list を広げる必要の
-ある鍵で、stdin か stderr が端末でないときは、メッセージを出して exit 1。family のどのアプリにも、これを
-無人で呼ぶものは無い。`/usr/bin/openssl`（LibreSSL）を `-legacy` なしで使うので、Homebrew の
-openssl に依存しない。list を読み返すには、keychain を unlock した状態で `security dump-keychain -a` を使う
-（lock された keychain では `partition_id` の項目が出ない）。Tart VM で測定（macOS 26.5、2026-11-08）。この Mac では、
-facet / halo / perch / wand の鍵がすでに `apple:` を持つ。
+`setup-signing-cert.sh` は、fleet-sync が配る正本の写しである。直すときは、`akira-toriyama/.github` の
+`fleet/setup-signing-cert.sh` を変える。鍵の partition list を広げる理由、password を端末で尋ねる理由、
+`/usr/bin/openssl` を使う理由は、その script のコメントにある。identity の名前は [app.vars](app.vars) の
+`SIGNING_CN` に書く。
 
 本番の配置も `~/.local/bin/glance`（daemon ではないので LaunchAgent は無い）か、Homebrew の
 `akira-toriyama/tap/glance`（formula は release tag の tarball を素の `swift build` で build し、
