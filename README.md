@@ -236,14 +236,10 @@ swift test                 # XCTest (GlanceCoreTests + GlanceAdapterMacOSTests);
 
 ### `swift test` needs full Xcode
 
-If `swift test` fails locally with `no such module 'XCTest'`, you only
-have Command Line Tools: XCTest ships with the full Xcode bundle. With
-Xcode installed, point the toolchain at it once:
-
-```sh
-sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
-xcrun --find xctest   # a path under Xcode.app
-```
+If `swift test` fails with `no such module 'XCTest'`, it ran on the Command
+Line Tools, which have no XCTest. The family's
+[Swift toolchain page](https://github.com/akira-toriyama/.github/blob/main/docs/swift-toolchain.md#no-such-module-xctest)
+gives the command that runs the tests on an installed Xcode.
 
 `swift build` and `./build.sh` work with the Command Line Tools alone.
 CI (`build.yml`, a macOS runner with Xcode) runs the suite on every PR, so
