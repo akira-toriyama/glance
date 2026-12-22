@@ -1,9 +1,14 @@
 # glance — capability table (the sill-migration baseline)
 
-What glance can do, written down before its panel and its Markdown renderer move
-onto [sill](https://github.com/akira-toriyama/sill). The rule it serves: **a
-migration never removes a capability.** A row leaves this table only by a decision
-of the maintainer, recorded on the row.
+What glance could do before its panel and its Markdown renderer moved onto
+[sill](https://github.com/akira-toriyama/sill), and what the move changed. The rule it
+serves: **a migration never removes a capability.** A row leaves this table only by a
+decision of the maintainer, recorded on the row.
+
+The move shipped in glance 2.1.0, on sill `11.1.0`. Sections 1 to 5 are the state before
+it. [Section 6](#6-where-the-app-and-its-documents-disagreed) says which side won where
+the app and its documents disagreed, and [section 7](#7-after-the-move) holds what was
+measured on the new build.
 
 - **Measured at:** glance `6676a20`, whose sources are those of release `v2.0.0`,
   with sill `8.9.1`. The sill column was checked against sill `d8224f2`
@@ -12,7 +17,8 @@ of the maintainer, recorded on the row.
   machine cloned from [capsule](https://github.com/akira-toriyama/capsule)'s base,
   with synthetic pointer and key events. The sill parts ran there too, in a test
   panel made of `makeWindowShell`, a SwiftUI `ScrollView` and `MarkdownView`. A row
-  marked **test** names the test that pins it. Any other row was read from the
+  marked **test** names the test that pins it (`MarkdownRendererTests` now lives in
+  sill, with the renderer). Any other row was read from the
   source and not exercised, except where it says **offscreen**: run in a window
   that was never shown.
 - **Who reads it:** each task that replaces a part copies the rows of that part into
@@ -21,9 +27,9 @@ of the maintainer, recorded on the row.
 
 Terms follow [glossary.md](glossary.md).
 
-## 1. AppKit in glance, and where each part goes
+## 1. AppKit in glance, and where each part went
 
-| Today | Role | Goes to |
+| Before | Role | Went to |
 |---|---|---|
 | `NSPanel` in `ViewerPanel.makePanel` | the non-activating panel | sill `makeWindowShell`: `.titled(resizable: true, closable: true)`, and `.borderless` for `--hud`. sill's `Chrome.hud` is a system HUD window with a title bar, a different thing |
 | root `NSView` with a `CALayer` | the background, and the HUD's rounded corners | SwiftUI |
@@ -43,13 +49,13 @@ Terms follow [glossary.md](glossary.md).
 | Showing the panel leaves the source app frontmost, and typed keys still reach it | VM | VM: the source app stays frontmost, and the panel is not key |
 | Floats above other windows (`.popUpMenu`, layer 101), on every Space and over full-screen apps | VM for the layer | knobs of `WindowShellSpec` |
 | Title bar with `--title`, a close button and a zoom button | VM | yes |
-| Dragging the title bar moves the panel. A drag that starts on the text does not move it, although `isMovableByWindowBackground` is set | VM | VM: same |
+| Dragging the title bar moves the panel, under `--sticky`. Without it the press itself dismisses the panel (section 7). A drag that starts on the text does not move it, although `isMovableByWindowBackground` is set | VM | VM: same |
 | Dragging an edge or a corner resizes the panel | VM | `resizable: true` |
 | Once the panel is key, the arrow, Page Up/Down, Home and End keys scroll the text. At a new panel width the text wraps again | offscreen, without Up and Page Up | offscreen: same |
 | The wheel scrolls the text while the source app keeps key | VM | VM: yes |
 | The first click or drag on the text only makes the panel key. The second drag selects | VM, 3 of 3 | VM: same, 3 of 3 |
 | Dismiss: a left, right or middle click in another app | VM | VM: **missing**. The monitor sees clicks in glance's own windows only |
-| Dismiss: Esc, once the text or the title bar was clicked | VM | VM: yes, 3 of 3 |
+| Dismiss: Esc, once the text was clicked. A click on the title bar does not give the panel key | VM, corrected 2026-12-23 | VM: yes, 3 of 3 |
 | Dismiss: ⌘W, under the same condition | VM | VM: **missing** |
 | Dismiss: `--auto-close` | VM | stays in glance |
 | Dismiss: the close button, also under `--sticky`. The process ends | test `CloseButtonTests`, VM with the 2.0.1 build, 6 of 6 | VM: **missing**. The panel closes and the process stays: the shell reports no close to its host |
@@ -121,22 +127,42 @@ panel"). sill keeps to that from `v9.0.0`, which holds the icon files in source:
 test binary linked with `ThemeKit` and `MarkdownKitUI` showed its panel in the
 virtual machine with nothing beside it.
 
-## 6. Where the app and its documents disagree
+## 6. Where the app and its documents disagreed
 
-Each row was observed on 2026-12-22. The migration replaces the code behind all of
-them, so its acceptance list states which side wins.
+The app column was observed on 2026-12-22, before the move.
 
-| The documents say | The app does |
-|---|---|
-| Esc and ⌘W are the safety valve | Not under `--hud`: a borderless `NSPanel` never becomes key. Elsewhere they work only after a click on the panel |
-| The text view has a find bar (`usesFindBar`) | ⌘F shows nothing: glance has no menu to send the action. sill has no key for it either, but its find bar appears inside SwiftUI's `ScrollView` when the action is sent |
-| ⌘C copies (comment in `ViewerPanel.present`) | It copies nothing, for the same reason. Copy in the right-click menu works. In the sill test panel ⌘C copies |
-| `--at` is the panel's top left | It is the top left of the content. The title bar sits above it, 32 pt high. Under `--hud` the point is exact |
-| Auto height adds the title bar's height | The 28 pt are added to the content, which excludes the title bar, so a blank band stays under the text |
-| Auto height fits the text | The text is measured 10 pt wider than it is laid out, so a line that wraps only in the panel is not counted. Under `--hud` that last line is out of sight until scrolled (offscreen) |
-| Links have the palette's `primary` colour, `#CBA6F7` | They are `#419CFF`: `NSTextView.linkTextAttributes` wins. sill is the same |
-| Table rules are 0.5 pt and 1.2 pt, and the quote bar is 4 pt | The vertical rules are drawn 7 pt and 8 pt wide and the bar 10 pt: AppKit draws them through `fillBackgroundRectArray` too, which widens every rectangle for the pill. sill is the same |
-| Nested lists align under their parent | Every level from the second on has the same 18 pt indent and the same bullet. sill is the same |
+| The documents said | The app did | Since 2.1.0 |
+|---|---|---|
+| Esc and ⌘W are the safety valve | Not under `--hud`: a borderless `NSPanel` never becomes key. Elsewhere they work only after a click on the panel | The documents: both also work under `--hud`, after a click on the panel |
+| The text view has a find bar (`usesFindBar`) | ⌘F shows nothing: glance has no menu to send the action | The documents: ⌘F opens it. Esc closes the find bar first, then the panel |
+| ⌘C copies (comment in `ViewerPanel.present`) | It copies nothing, for the same reason. Copy in the right-click menu works | The documents |
+| `--at` is the panel's top left | It is the top left of the content. The title bar sits above it, 32 pt high. Under `--hud` the point is exact | The documents: the whole panel starts at the point, so a titled one is 32 pt lower than before |
+| Auto height adds the title bar's height | The 28 pt are added to the content, which excludes the title bar, so a blank band stays under the text | The panel ends one margin below the text. Below the minimum of 80 pt (one or two lines) the rest stays blank |
+| Auto height fits the text | The text is measured 10 pt wider than it is laid out, so a line that wraps only in the panel is not counted. Under `--hud` that last line is out of sight until scrolled (offscreen) | The documents: the panel measures the view it shows |
+| Links have the palette's `primary` colour, `#CBA6F7` | They are `#419CFF`: `NSTextView.linkTextAttributes` wins | The documents |
+| Table rules are 0.5 pt and 1.2 pt, and the quote bar is 4 pt | The vertical rules are drawn 7 pt and 8 pt wide and the bar 10 pt | The documents |
+| Nested lists align under their parent | Every level from the second on has the same 18 pt indent and the same bullet | The documents: each level steps in, and the bullet changes up to the third |
 
 Not measured: several displays, full-screen Spaces, VoiceOver, and the fade with the
 display asleep.
+
+## 7. After the move
+
+Measured on 2026-12-23 in the same kind of virtual machine, with 2.0.1 and the new build
+side by side.
+
+- **The VM gate.** capsule's `glance` profile holds the rows on focus, `--at`, the auto
+  height, the wheel, the End key, the title-bar drag, `--sticky` and every dismiss path.
+- **A click beside the text.** sill's text view ends where the text does, and the space
+  around it took no click: Esc did nothing after a click there, and a selection could not
+  start there. glance hands such a click to the text (`ViewerHostingView`), as 2.0.1 did
+  with a text view as large as the panel.
+- **The keys.** The window had no first responder, so the arrow, page, Home and End keys
+  scrolled only after a second click. glance gives the text the focus before the panel is
+  shown.
+- **A press on the title bar dismisses the panel** unless `--sticky` is set, in 2.0.1 and
+  in the new build. The window server also reports it as a press in another app.
+  Unverified with a real mouse: the measurement used synthetic events.
+- **The look.** The same Markdown takes the same lines at the same width. The gap after a
+  table, a quote or a code block is wider, as section 3 says. A text that fits the panel
+  shows no scroll bar, where 2.0.1 kept an empty one.

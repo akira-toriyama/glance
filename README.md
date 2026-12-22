@@ -35,17 +35,20 @@ Add panel screenshots to docs/img/ and reference them here, e.g.:
   (`catppuccin-mocha`, the app family's shared theming library), forced
   `darkAqua` for predictable contrast. Fixed look (no theme switching)
 - **Full GFM Markdown** with `--markdown`: headings, bold/italic,
-  inline & block code, blockquote (left bar), lists, **tables**,
-  **task lists** (`- [x]`), **strikethrough**, links — via Apple's
-  [swift-markdown](https://github.com/swiftlang/swift-markdown)
+  inline & block code, blockquote (left bar), nested lists, **tables**
+  with column alignment, **task lists** (`- [x]`), **strikethrough**,
+  links — drawn by sill's `MarkdownKitUI`
 - **Code blocks** in one monospace font and one color (no syntax
   highlighting). The fence language (` ```swift `) shows as a
   VSCode-style label in the top-right corner of the block
-- **Anchor + sizing** via `--at <x> <y>` (Cocoa coords) + `--width` /
-  `--height`. Anchors are auto-clamped to `visibleFrame`
+- **Anchor + sizing** via `--at <x> <y>` (Cocoa coords, the top left of
+  the whole panel) + `--width` / `--height`. Anchors are auto-clamped to
+  `visibleFrame`
 - **Auto-size height** to content (clamped 80–600pt) when `--height`
   is omitted
 - **Fade in / out** (~0.14s) matching macOS notification timing
+- **Select, copy (⌘C) and find (⌘F)** in the panel, once a click gave it
+  the keyboard
 - **Copy on display** via `--copy` (`pbcopy` the stdin alongside the
   panel)
 - **HUD mode** via `--hud` (borderless rounded panel, ideal for short
@@ -108,7 +111,7 @@ cd ~/dev/glance
 ## CLI
 
 ```
-glance 2.0.1 — display stdin in a non-activating macOS popover
+glance 2.1.0 — display stdin in a non-activating macOS popover
 
 glance reads stdin and shows it in a floating NSPanel. The panel does
 NOT take keyboard focus from the source app, so it's safe to use as
@@ -127,8 +130,9 @@ FLAGS
   --copy               also copy stdin to clipboard (pbcopy)
   --auto-close <s>     dismiss after N seconds (N > 0)
   --width <px>         panel width  (default 380; > 0)
-  --height <px>        panel height (default: auto-size,
-                       clamped 80–600pt; > 0)
+  --height <px>        panel height, title bar not included
+                       (default: auto-size, clamped 80–600pt;
+                       > 0)
   --font-size <pt>     body font size (default 16; markdown
                        headings scale relative to this; > 0)
   --hud                borderless rounded-corner mode for short
@@ -182,8 +186,10 @@ date | glance --auto-close 4 --title 'Now'
 
 The panel goes away when:
 
-- You click outside (global mouse monitor catches it)
-- You press **Esc** or **⌘W** (when the panel transiently became key)
+- You click outside, unless `--sticky` is set
+- You press **Esc** or **⌘W** after a click in the panel (it has no
+  keyboard focus before). With the find bar open, the first Esc closes
+  that
 - The standard close button (red dot) is clicked
 - `--auto-close N` timer expires
 
@@ -216,15 +222,15 @@ swift test                 # XCTest (GlanceCoreTests + GlanceAdapterMacOSTests);
 - SwiftPM project, hexagonal 3-layer:
   `Sources/GlanceCore` (`Args` / `parseArgs`, `GlanceVersion`, the `log`
   instance from sill `LogKit`; Foundation only) /
-  `Sources/GlanceAdapterMacOS` (`ViewerPanel`, `MarkdownRenderer`,
-  `GlanceLayoutManager`; AppKit lives only here) /
+  `Sources/GlanceAdapterMacOS` (`ViewerPanel`, `ViewerContent`; AppKit
+  and SwiftUI live only here) /
   `Sources/GlanceApp` (`@main`: argv → stdin → NSApp lifecycle)
 - Dependencies (SwiftPM, MIT / Apache-2 compatible only; a new one is
   justified in the PR that adds it):
-  - [swift-markdown](https://github.com/swiftlang/swift-markdown)
-    (Apache-2) — CommonMark + GFM parser
   - [sill](https://github.com/akira-toriyama/sill) (MIT) — the app
-    family's shared theming (`Palette` / `PaletteKit`; one fixed preset)
+    family's shared parts: the panel (`ThemeKit`), the text
+    (`MarkdownKitUI`), the colors (`Palette` / `PaletteKit`, one fixed
+    preset) and the logger (`LogKit`)
 - Commit convention: gitmoji-driven
   (`glyph hook install` writes a local commit-msg hook that validates it)
 - Release: `release.yml` → rolling draft. Publish in GitHub UI →
@@ -236,10 +242,14 @@ swift test                 # XCTest (GlanceCoreTests + GlanceAdapterMacOSTests);
 
 ### `swift test` needs full Xcode
 
-If `swift test` fails with `no such module 'XCTest'`, it ran on the Command
-Line Tools, which have no XCTest. The family's
-[Swift toolchain page](https://github.com/akira-toriyama/.github/blob/main/docs/swift-toolchain.md#no-such-module-xctest)
-gives the command that runs the tests on an installed Xcode.
+If `swift test` fails locally with `no such module 'XCTest'`, you only
+have Command Line Tools: XCTest ships with the full Xcode bundle. With
+Xcode installed, point the toolchain at it once:
+
+```sh
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+xcrun --find xctest   # a path under Xcode.app
+```
 
 `swift build` and `./build.sh` work with the Command Line Tools alone.
 CI (`build.yml`, a macOS runner with Xcode) runs the suite on every PR, so

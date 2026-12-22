@@ -28,8 +28,9 @@ public enum HelpText {
           --copy               also copy stdin to clipboard (pbcopy)
           --auto-close <s>     dismiss after N seconds (N > 0)
           --width <px>         panel width  (default \(width); > 0)
-          --height <px>        panel height (default: auto-size,
-                               clamped \(minH)–\(maxH)pt; > 0)
+          --height <px>        panel height, title bar not included
+                               (default: auto-size, clamped \(minH)–\(maxH)pt;
+                               > 0)
           --font-size <pt>     body font size (default \(fontSize); markdown
                                headings scale relative to this; > 0)
           --hud                borderless rounded-corner mode for short

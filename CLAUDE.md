@@ -11,7 +11,7 @@ UI / config / コードの名前は [`docs/glossary.md`](docs/glossary.md) に�
 `one-shot CLI`、…）だけを使い、`Don't call it:` の側にある同義語は決して使わない。用語の追加と改名は、
 コードの変更と**同じ PR で** glossary に入れる。
 
-panel か Markdown の描画を sill に移す変更は、[`docs/capabilities.md`](docs/capabilities.md)（移行の前にできたことの表）の
+panel か文の描画を変えるときは、[`docs/capabilities.md`](docs/capabilities.md)（sill に移る前にできたことの表）の
 行を受け入れ条件に写し、機能を減らさない。
 
 ## これは何か
@@ -24,8 +24,8 @@ some-cmd | glance --title "Result" --at 800 500
 ```
 
 設計の核は「**focus を決して奪わない**」こと。`.nonactivatingPanel` の style mask と
-`becomesKeyOnlyIfNeeded` により、panel を見ながら元のアプリで入力を続けられる（元のアプリの focus を保つ、
-toolbar のような UX）。
+`becomesKeyOnlyIfNeeded`（sill の `WindowShellSpec` の `nonactivating` と `keyMode: .onDemand`）により、panel を
+見ながら元のアプリで入力を続けられる（元のアプリの focus を保つ、toolbar のような UX）。
 
 想定する連鎖（正本の図は README § Pipeline。glossary と docs/pipeline.md はそこにリンクする）:
 
@@ -45,20 +45,19 @@ Sources/
                           clamp）、GlanceVersion、`log` の instance（sill の
                           LogKit）。Foundation のみ — AppKit は無し。
                           XCTest で unit test できる。
-  GlanceAdapterMacOS/     ViewerPanel: NSPanel を作る / NSTextView を載せる /
-                          NSEvent の monitor（click-outside、Esc）で dismiss
-                          する。MarkdownRenderer（swift-markdown →
-                          NSAttributedString の visitor）と
-                          GlanceLayoutManager（inline code の pill）。
-                          AppKit があるのはここだけ。
+  GlanceAdapterMacOS/     ViewerPanel: sill の窓殻（ThemeKit）を作り、置き、
+                          fade させ、dismiss する。ViewerContent: その中の
+                          SwiftUI（ScrollView と、sill の MarkdownKitUI の
+                          text view）。AppKit と SwiftUI があるのはここだけ。
   GlanceApp/              @main: argv を parse → stdin を読む → NSApp を起動 →
                           ViewerPanel.present。ライフサイクル。
 Tests/GlanceCoreTests/    ArgsTests / HelpTextTests / PanelGeometryTests。
 Tests/GlanceAdapterMacOSTests/
-                          MarkdownRendererTests: AST → attributed string の
-                          契約。ViewerPanelTests: panel より背の高い text が
-                          最後まで layout される。CloseButtonTests: panel の
-                          close button が `onDismiss` に届く。
+                          ViewerPanelTests: panel の位置、自動の高さ、focus、
+                          Esc と find bar。CloseButtonTests: panel の close
+                          button が `onDismiss` に届く。どちらも AppKit から
+                          見えるものだけを見る。Markdown の見た目の契約は、
+                          sill の `MarkdownKitUITests` にある。
 ```
 
 ## Build / 実行
@@ -83,26 +82,30 @@ build は SwiftPM（`swift build -c release`）。`build.sh` はそれを包み�
 `akira-toriyama/tap/glance`（formula は release tag の tarball を素の `swift build` で build し、
 `update-tap.yml` が formula を上げる）。
 
-commit の前に、`swift build` と `swift test` の両方を手元で通す。どの toolchain で動くかと、`no such module 'XCTest'`
-で落ちたときの直し方は、hub の [docs/swift-toolchain.md](https://github.com/akira-toriyama/.github/blob/main/docs/swift-toolchain.md) にある。
+`swift test` には完全な Xcode が要る（XCTest は Command Line Tools に入っていない）。`swift build` /
+`./build.sh` には要らない。Tools だけの機械では、`swift build` と binary への probe で検証し、test の結果は CI で読む。
 
 ## アーキテクチャ（制約）
 
 - **macOS 26+（Tahoe+）** — sill の `Palette` / `PaletteKit` が macOS 26 の下限を持つため（t-tbar）。
-  `.nonactivatingPanel` と `swift-markdown` の描画も、この下限の中で動く。
+  sill の窓殻と `MarkdownKitUI` も、この下限の中で動く。
 - **One-shot CLI**: stdin を読み終える → NSApp.run() → ユーザーの dismiss → ViewerPanel の `onDismiss` →
   GlanceApp で NSApp.terminate(nil) → プロセスの終了。adapter は自分の panel を閉じるだけで、NSApp を自分で
   terminate することは決してない。
 - **focus を決して奪わない**: `.nonactivatingPanel` の style mask、`becomesKeyOnlyIfNeeded`、そして前面に出すための
-  `orderFrontRegardless()`（makeKey は決して使わない）。
-- **dismiss paths**: (1) panel の外の click（global の mouse monitor）、(2) Esc / ⌘W（panel が一時的に key の間の
-  local の key monitor）、(3) `--auto-close N` の timer、(4) panel の標準の close button。`--sticky` は (1)(3) を無効に
-  し、X button + Esc/⌘W を主にする。`--hud` は borderless で、(4) を持たない。
-- **Markdown の描画**: 手書きの visitor（`MarkdownRenderer` の `MarkupVisitor`）が、`swift-markdown` の AST を
-  `NSAttributedString` に落とす（標準の API ではなく手書きなのは、table / task list / strikethrough のため）。
-  code block は `foreground` の等幅 font 1 つで、syntax highlighting は無い。fence の言語は、block の右上の label
-  としてだけ表示する。色は、dark mode に追従するために sill の role（`foreground` / `tertiary` / `primary` /
-  `border`）に乗せる（`labelColor` は決して使わない）。
+  `orderFrontRegardless()`（sill の `ShellFade.fadeIn`）。`makeKey` を呼ぶのは、panel の中が click されたときだけ。
+- **dismiss paths**: (1) panel の外の click、(2) panel が一時的に key の間の Esc / ⌘W、(3) `--auto-close N` の timer、
+  (4) panel の標準の close button。(1)(2)(4) は sill の `ShellDismissMonitor` が見張る。`--sticky` は (1)(3) を無効に
+  し、X button + Esc/⌘W を主にする。`--hud` は borderless で、(4) を持たない。find bar（⌘F）が出ている間の Esc は、
+  先に find bar を閉じる。
+- **panel と文の大きさ**: `--at` は、タイトルバーを含む panel 全体の左上。自動の高さと `--height` は、タイトルバーの下の
+  高さ。自動の高さは、panel に載せるのと同じ `ViewerText` を同じ幅で測る。測る文と載せる文を分けると、panel でだけ
+  折り返す行が高さに入らず、最後の行が隠れる（v2.0.1 まで）。
+- **余白の click は文に渡す**（`ViewerHostingView`）: sill の text view は文の大きさで終わり、その外の click を受ける
+  view は key を求めない。渡さないと、余白を click した後に Esc が効かず、余白から選択を始められない。
+- **Markdown の描画**: sill の `MarkdownView` に任せる。Markdown でない文は `PlainTextView`。見た目を変えるときは、sill の
+  `MarkdownKitUI` を変える。code block は `foreground` の等幅 font 1 つで、syntax highlighting は無い。fence の言語は、
+  block の右上の label としてだけ表示する。
 - **binary は単独で動く**: `install.sh`、tap の formula、release の asset は、どれも `glance` の binary だけを置き、ほかには
   何も置かない。だから glance は、実行時に自分の隣のファイルを何も読まない。resource を持つ SwiftPM の依存は `.bundle` を
   build し、その依存の生成された accessor は、binary の隣にその bundle を探す。bundle が無いとプロセスは trap する:
@@ -123,7 +126,7 @@ commit の前に、`swift build` と `swift test` の両方を手元で通す。
 ## CLI の surface
 
 flag の reference は `glance --help` で、GlanceCore の `HelpText.render` が `Defaults` から描画する（panel の幅 / 本文の
-font size / auto-height の clamp / title bar の slack / text の inset は `Defaults` だけにあり、ほかのどこにも無い）。
+font size / auto-height の clamp / 文の余白は `Defaults` だけにあり、ほかのどこにも無い）。
 README § CLI はその出力をそのまま貼ったもので、build.yml が両者を diff する。だから help の変更は、同じ PR での README の
 変更でもある。このファイルは 3 つ目の写しを持たず、help の text が示せない規則だけを持つ:
 
@@ -172,7 +175,7 @@ README § CLI はその出力をそのまま貼ったもので、build.yml が�
 - **PR**: タイトルは同じ形式を使う（`commit-lint.yml` が検査する）。
 - **コメント**: WHY を書く。WHAT は識別子が語る。docstring を積み重ねない。
 - **依存**: SwiftPM での追加はしてよい。license は MIT / Apache-2 互換に限る。`Package.swift` への追加は、PR の説明で
-  理由を示す（例: "swift-markdown: for GFM tables / task lists / strikethrough"）。build 時間と binary の大きさに気を配る。
+  理由を示す。build 時間と binary の大きさに気を配る。
 
 ## CI（.github/workflows）
 
@@ -221,8 +224,8 @@ glance の style は、意図して次のものに揃えている:
 
 - **[sill](https://github.com/akira-toriyama/sill)** — 共有の theming の土台。設計 →
   [`docs/DESIGN.md`](https://github.com/akira-toriyama/sill/blob/main/docs/DESIGN.md)。
-  glance が使うもの: `Palette` / `PaletteKit`（theming）と `LogKit`（`/tmp/glance.log` + `GLANCE_DEBUG` の logger。
-  `GlanceCore` から使う）。
+  glance が使うもの: `ThemeKit`（窓殻、fade、dismiss）、`MarkdownKitUI`（選択できる文）、`Palette` / `PaletteKit`
+  （theming）、`LogKit`（`/tmp/glance.log` + `GLANCE_DEBUG` の logger。`GlanceCore` から使う）。
 - **[swift-toml-edit](https://github.com/akira-toriyama/swift-toml-edit)**（family で唯一の TOML の実装）は、glance では
   **使っていない**（config.toml を持たない、データ処理のアプリ）。
 
