@@ -82,7 +82,8 @@ public final class ViewerPanel {
     }
 
     /// SwiftUI lays the text out at the panel's width, and PanelGeometry
-    /// (GlanceCore, tested) decides everything after that.
+    /// (GlanceCore, tested) decides everything after that. The anchor is the
+    /// top left of the whole panel, title bar included.
     private static func frame(of panel: NSPanel, showing text: ViewerText,
                               args: Args) -> NSRect {
         let width = CGFloat(args.width ?? Defaults.width)
@@ -91,10 +92,11 @@ public final class ViewerPanel {
                 .fittingSize.height - CGFloat(Defaults.textInsetY) * 2,
             requested: args.height.map { CGFloat($0) },
             hud: args.hud)
-        return panel.frameRect(forContentRect: PanelGeometry.frame(
-            size: NSSize(width: width, height: height),
+        let content = NSRect(x: 0, y: 0, width: width, height: height)
+        return PanelGeometry.frame(
+            size: panel.frameRect(forContentRect: content).size,
             anchor: args.at,
-            visibleFrame: NSScreen.main?.visibleFrame))
+            visibleFrame: NSScreen.main?.visibleFrame)
     }
 
     /// Show the panel. It orders front without `makeKey`, so the original

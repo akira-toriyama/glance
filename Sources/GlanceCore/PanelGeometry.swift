@@ -26,7 +26,8 @@ public enum PanelGeometry {
         return min(max(natural, minH), CGFloat(Defaults.maxHeight))
     }
 
-    /// The anchor is the panel's top-left and the panel extends downward,
+    /// `size` is the whole panel's, title bar included. The anchor is the
+    /// panel's top-left and the panel extends downward,
     /// so the origin is `y - height`. Without an anchor the panel centers
     /// in `visibleFrame`; with no screen at all it sits at `fallbackOrigin`
     /// unclamped.

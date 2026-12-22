@@ -8,6 +8,21 @@ import XCTest
 @MainActor
 final class ViewerPanelTests: XCTestCase {
 
+    // MARK: - Where the panel goes
+
+    func testTheAnchorIsTheTopLeftOfTheWholePanel() throws {
+        let screen = try XCTUnwrap(NSScreen.main).visibleFrame
+        let x = screen.minX + 40, y = screen.maxY - 60
+        for hud in [false, true] {
+            var args = Args()
+            args.hud = hud
+            args.at = Anchor(x: Double(x), y: Double(y))
+            let shown = try panel("one line", args)
+            XCTAssertEqual(shown.window.frame.minX, x, "hud \(hud)")
+            XCTAssertEqual(shown.window.frame.maxY, y, "hud \(hud): the title bar is part of the panel")
+        }
+    }
+
     // MARK: - The auto height
 
     /// v2.0.1 measured the text 10pt wider than it laid it out: a line that
