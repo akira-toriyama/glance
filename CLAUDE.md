@@ -1,291 +1,236 @@
 # CLAUDE.md
 
-Structure, constraints, and house style for Claude / agents working in this
-repository. The human README is [README.md](README.md) (English-only — the
-fleet [doc-consistency-policy](https://github.com/akira-toriyama/.github/blob/main/docs/doc-consistency-policy.md)).
+この repo で作業する Claude / agent のための、構造・制約・house style。人間向けの README は
+[README.md](README.md)（英語のみ — fleet の
+[doc-consistency-policy](https://github.com/akira-toriyama/.github/blob/main/docs/doc-consistency-policy.md)）。
 
-## Vocabulary
+## 用語
 
-Names across UI / config / code follow [`docs/glossary.md`](docs/glossary.md)
-— use only the canonical names (`ViewerPanel`, `non-activating panel`,
-`dismiss paths`, `stdin pipeline`, `--auto-close`, `GLANCE_DEBUG`,
-`one-shot CLI`, …), never the `Don't call it:` synonyms. Term additions and
-renames land in this file **in the same PR** as the code change.
+UI / config / コードの名前は [`docs/glossary.md`](docs/glossary.md) に従う。正式な名前（`ViewerPanel`、
+`non-activating panel`、`dismiss paths`、`stdin pipeline`、`--auto-close`、`GLANCE_DEBUG`、
+`one-shot CLI`、…）だけを使い、`Don't call it:` の側にある同義語は決して使わない。用語の追加と改名は、
+コードの変更と**同じ PR で** glossary に入れる。
 
-## What this is
+## これは何か
 
-**glance** is a one-shot CLI that shows the string received on stdin in a
-**non-activating macOS NSPanel** — the "result display end" of a pipeline.
+**glance** は、stdin で受け取った文字列を **non-activating な macOS の NSPanel** に表示する
+one-shot CLI。pipeline の「結果を表示する端」にあたる。
 
 ```
 some-cmd | glance --title "Result" --at 800 500
 ```
 
-The design core is "**never steal focus**". With the `.nonactivatingPanel`
-style mask + `becomesKeyOnlyIfNeeded`, you keep typing in the original app
-while looking at the panel (toolbar-like UX preserving the source app's
-focus).
+設計の核は「**focus を決して奪わない**」こと。`.nonactivatingPanel` の style mask と
+`becomesKeyOnlyIfNeeded` により、panel を見ながら元のアプリで入力を続けられる（元のアプリの focus を保つ、
+toolbar のような UX）。
 
-The intended chain (the canonical diagram is README § Pipeline; the
-glossary and docs/pipeline.md link there):
+想定する連鎖（正本の図は README § Pipeline。glossary と docs/pipeline.md はそこにリンクする）:
 
 ```
-trigger (detection) → wand (action choice via menu) → shell action (curl/jq …) → glance (display)
+trigger（検出） → wand（menu で action を選ぶ） → shell action（curl/jq …） → glance（表示）
 ```
 
-## Architecture (SwiftPM 3-layer)
+## アーキテクチャ（SwiftPM の 3 層）
 
-The same hexagonal split as `facet` / `chord` / `perch`:
+`facet` / `chord` / `perch` と同じ hexagonal の分割:
 
 ```
 Sources/
-  GlanceCore/             pure logic: the argv parser (Args / parseArgs /
-                          errors), Defaults + HelpText, PanelGeometry
-                          (auto-height clamp / anchor → frame / screen
-                          clamp), GlanceVersion, the `log` instance (sill
-                          LogKit). Foundation only — no AppKit.
-                          Unit-testable under XCTest.
-  GlanceAdapterMacOS/     ViewerPanel: creates the NSPanel / mounts the
-                          NSTextView / dismisses via NSEvent monitors
-                          (click-outside, Esc). MarkdownRenderer (the
-                          swift-markdown → NSAttributedString visitor)
-                          and GlanceLayoutManager (inline-code pills).
-                          AppKit lives only here.
-  GlanceApp/              @main: parse argv → read stdin → boot NSApp →
-                          ViewerPanel.present. Lifecycle.
-Tests/GlanceCoreTests/    ArgsTests / HelpTextTests / PanelGeometryTests.
+  GlanceCore/             純粋なロジック: argv の parser（Args / parseArgs /
+                          エラー）、Defaults + HelpText、PanelGeometry
+                          （auto-height の clamp / anchor → frame / 画面内への
+                          clamp）、GlanceVersion、`log` の instance（sill の
+                          LogKit）。Foundation のみ — AppKit は無し。
+                          XCTest で unit test できる。
+  GlanceAdapterMacOS/     ViewerPanel: NSPanel を作る / NSTextView を載せる /
+                          NSEvent の monitor（click-outside、Esc）で dismiss
+                          する。MarkdownRenderer（swift-markdown →
+                          NSAttributedString の visitor）と
+                          GlanceLayoutManager（inline code の pill）。
+                          AppKit があるのはここだけ。
+  GlanceApp/              @main: argv を parse → stdin を読む → NSApp を起動 →
+                          ViewerPanel.present。ライフサイクル。
+Tests/GlanceCoreTests/    ArgsTests / HelpTextTests / PanelGeometryTests。
 Tests/GlanceAdapterMacOSTests/
-                          MarkdownRendererTests: AST → attributed-string
-                          contracts. ViewerPanelTests: text taller than
-                          the panel lays out in full.
+                          MarkdownRendererTests: AST → attributed string の
+                          契約。ViewerPanelTests: panel より背の高い text が
+                          最後まで layout される。
 ```
 
-## Build / Run
+## Build / 実行
 
-Builds are SwiftPM (`swift build -c release`). `build.sh` wraps it: places
-`bin/glance` + codesigns.
+build は SwiftPM（`swift build -c release`）。`build.sh` はそれを包み、`bin/glance` の配置と codesign をする。
 
-| script | Purpose |
+| script | 目的 |
 |---|---|
-| `./build.sh` | swift build → cp to `bin/glance` → codesign (persistent / ad-hoc) |
-| `./run.sh` (bare) / `--demo` | build + verbose demo (`GLANCE_DEBUG=1`; panel + stderr + `/tmp/glance.log`). The analogue of other apps' `./run.sh` (launch) |
-| `./run.sh --install` / `-i` | delegates to `install.sh` (place into `~/.local/bin/glance`, quiet). The analogue of other apps' brew install |
-| `./stop.sh` | For a stuck panel: stop every running glance. Normally user dismiss self-terminates |
-| `./install.sh` | build → place into `~/.local/bin/glance` |
-| `./setup-signing-cert.sh` | create the persistent self-signed identity (`glance-dev`) and let `codesign` use its key; asks for the login password once, on a terminal, only when the key still needs it |
-| `./scripts/build-icon.sh` | generate `AppIcon.icns` from an SF Symbol (`text.viewfinder` / amber) |
+| `./build.sh` | swift build → `bin/glance` に cp → codesign（persistent / ad-hoc） |
+| `./run.sh`（引数なし） / `--demo` | build + verbose の demo（`GLANCE_DEBUG=1`。panel + stderr + `/tmp/glance.log`）。ほかのアプリの `./run.sh`（起動）にあたる |
+| `./run.sh --install` / `-i` | `install.sh` に委ねる（`~/.local/bin/glance` に置く、quiet）。ほかのアプリの brew install にあたる |
+| `./stop.sh` | panel が残って消えないとき用: 動いている glance をすべて止める。ふだんはユーザーの dismiss で自分から終了する |
+| `./install.sh` | build → `~/.local/bin/glance` に置く |
+| `./setup-signing-cert.sh` | 永続する self-signed の identity（`glance-dev`）を作り、`codesign` がその鍵を使えるようにする。login password は、鍵にまだ必要なときだけ、端末で 1 度だけ尋ねる |
+| `./scripts/build-icon.sh` | SF Symbol（`text.viewfinder` / amber）から `AppIcon.icns` を生成する |
 
-`setup-signing-cert.sh` widens the key's partition list to
-`apple-tool:,apple:,codesign:` only when the key lacks `apple:`, asking for
-the login password on the terminal. `security import -A` leaves it at
-`apple-tool:`, which keeps `codesign` out (`errSecInternalComponent` over
-ssh, a SecurityAgent dialog in a GUI session, an unattended rebuild hanging
-there). A usable key is a silent exit 0; a key that needs the list exits 1
-with a message when stdin or stderr is not a terminal — the family contract
-for unattended callers (capsule's `verify.sh`, the tap formulas), of which
-glance has none today (no capsule profile; the tap's `glance.rb` does not
-call it). It uses `/usr/bin/openssl` (LibreSSL) without `-legacy`, so it
-does not depend on Homebrew's openssl. Read the list back with
-`security dump-keychain -a` with the keychain unlocked (a locked one shows
-no `partition_id` entry). Measured in a Tart VM (macOS 26.5, 2026-11-08);
-on this Mac the facet / halo / perch / wand keys already carry `apple:`.
+`setup-signing-cert.sh` は、鍵に `apple:` が無いときだけ、端末で login password を尋ね、鍵の partition list を
+`apple-tool:,apple:,codesign:` に広げる。`security import -A` は partition list を `apple-tool:` のままにし、
+それでは `codesign` が締め出される（ssh 越しでは `errSecInternalComponent`、GUI の session では SecurityAgent の
+ダイアログ。無人の再 build はそこで止まったままになる）。使える鍵なら、何も出さずに exit 0。list を広げる必要の
+ある鍵で、stdin か stderr が端末でないときは、メッセージを出して exit 1。これは無人の呼び出し元（capsule の
+`verify.sh`、tap の formula）のための family の契約で、glance には今その呼び出し元が無い（capsule の profile は
+無く、tap の `glance.rb` もこれを呼ばない）。`/usr/bin/openssl`（LibreSSL）を `-legacy` なしで使うので、Homebrew の
+openssl に依存しない。list を読み返すには、keychain を unlock した状態で `security dump-keychain -a` を使う
+（lock された keychain では `partition_id` の項目が出ない）。Tart VM で測定（macOS 26.5、2026-11-08）。この Mac では、
+facet / halo / perch / wand の鍵がすでに `apple:` を持つ。
 
-Production placement is also `~/.local/bin/glance` (not a daemon, so no
-LaunchAgent), or Homebrew via `akira-toriyama/tap/glance` (the formula
-builds the release tag's tarball with plain `swift build`; `update-tap.yml`
-bumps it).
+本番の配置も `~/.local/bin/glance`（daemon ではないので LaunchAgent は無い）か、Homebrew の
+`akira-toriyama/tap/glance`（formula は release tag の tarball を素の `swift build` で build し、
+`update-tap.yml` が formula を上げる）。
 
-`swift test` needs the full Xcode (XCTest is not in the Command Line
-Tools); `swift build` / `./build.sh` do not. On a Tools-only machine,
-verify with `swift build` + binary probes and read the test result off CI.
+`swift test` には完全な Xcode が要る（XCTest は Command Line Tools に入っていない）。`swift build` /
+`./build.sh` には要らない。Tools だけの機械では、`swift build` と binary への probe で検証し、test の結果は CI で読む。
 
-## Architecture (constraints)
+## アーキテクチャ（制約）
 
-- **macOS 26+ (Tahoe+)** — because sill's `Palette` / `PaletteKit` carry a
-  macOS 26 floor (t-tbar). `.nonactivatingPanel` + the `swift-markdown`
-  rendering also run inside this floor.
-- **One-shot CLI**: finish reading stdin → NSApp.run() → user dismiss →
-  ViewerPanel's `onDismiss` → NSApp.terminate(nil) in GlanceApp → process
-  exit. The adapter closes its panel and never terminates NSApp itself.
-- **Never steal focus**: the `.nonactivatingPanel` style mask,
-  `becomesKeyOnlyIfNeeded`, and `orderFrontRegardless()` to order front
-  (never makeKey).
-- **Dismiss paths**: (1) a click outside the panel (global mouse monitor),
-  (2) Esc / ⌘W (a local key monitor while the panel is transiently key),
-  (3) the `--auto-close N` timer, (4) the standard panel close button.
-  `--sticky` disables (1)(3), promoting the X button + Esc/⌘W;
-  `--hud` is borderless and lacks (4).
-- **Markdown rendering**: a hand-rolled visitor (`MarkdownRenderer`'s
-  `MarkupVisitor`) lowers the `swift-markdown` AST to `NSAttributedString`
-  (hand-rolled rather than the stock API, for tables / task lists /
-  strikethrough). A code block is one mono font in `foreground`, with no
-  syntax highlighting; its fence language shows only as a label in the
-  top-right corner of the block. Colors ride the sill roles (`foreground` /
-  `tertiary` / `primary` / `border`) for dark-mode tracking (never
-  `labelColor`).
-- **The binary runs alone**: `install.sh`, the tap formula and the release
-  asset each place the `glance` binary and nothing else, so glance reads
-  no file from beside it at run time. A SwiftPM dependency that carries
-  resources builds a `.bundle`, and the dependency's generated accessor
-  looks for that bundle next to the binary. When the bundle is absent, the
-  process traps: v1.0.0 exited 133 on every input that shows a panel,
-  because Highlightr's bundle was absent (measured 2026-12-07). build.yml's
-  "Binary alone shows a panel" step runs the binary from an empty directory
-  with `.build` moved away.
-- **Empty stdin is a no-op**: never show an empty panel when the pipeline
-  upstream produced nothing (= quiet exit 0).
-- **No network calls**: HTTP is the pipeline upstream's job; glance only
-  displays.
+- **macOS 26+（Tahoe+）** — sill の `Palette` / `PaletteKit` が macOS 26 の下限を持つため（t-tbar）。
+  `.nonactivatingPanel` と `swift-markdown` の描画も、この下限の中で動く。
+- **One-shot CLI**: stdin を読み終える → NSApp.run() → ユーザーの dismiss → ViewerPanel の `onDismiss` →
+  GlanceApp で NSApp.terminate(nil) → プロセスの終了。adapter は自分の panel を閉じるだけで、NSApp を自分で
+  terminate することは決してない。
+- **focus を決して奪わない**: `.nonactivatingPanel` の style mask、`becomesKeyOnlyIfNeeded`、そして前面に出すための
+  `orderFrontRegardless()`（makeKey は決して使わない）。
+- **dismiss paths**: (1) panel の外の click（global の mouse monitor）、(2) Esc / ⌘W（panel が一時的に key の間の
+  local の key monitor）、(3) `--auto-close N` の timer、(4) panel の標準の close button。`--sticky` は (1)(3) を無効に
+  し、X button + Esc/⌘W を主にする。`--hud` は borderless で、(4) を持たない。
+- **Markdown の描画**: 手書きの visitor（`MarkdownRenderer` の `MarkupVisitor`）が、`swift-markdown` の AST を
+  `NSAttributedString` に落とす（標準の API ではなく手書きなのは、table / task list / strikethrough のため）。
+  code block は `foreground` の等幅 font 1 つで、syntax highlighting は無い。fence の言語は、block の右上の label
+  としてだけ表示する。色は、dark mode に追従するために sill の role（`foreground` / `tertiary` / `primary` /
+  `border`）に乗せる（`labelColor` は決して使わない）。
+- **binary は単独で動く**: `install.sh`、tap の formula、release の asset は、どれも `glance` の binary だけを置き、ほかには
+  何も置かない。だから glance は、実行時に自分の隣のファイルを何も読まない。resource を持つ SwiftPM の依存は `.bundle` を
+  build し、その依存の生成された accessor は、binary の隣にその bundle を探す。bundle が無いとプロセスは trap する:
+  v1.0.0 は Highlightr の bundle が無かったために、panel を出すすべての入力で exit 133 になった（2026-12-07 に測定）。
+  build.yml の "Binary alone shows a panel" の step は、`.build` をよそへ移したうえで、空のディレクトリから binary を
+  動かす。
+- **空の stdin は no-op**: pipeline の上流が何も出さなかったときに、空の panel を決して出さない（= 静かに exit 0）。
+- **network を呼ばない**: HTTP は pipeline の上流の仕事。glance は表示だけをする。
 
-### Settled scope (do not re-propose)
+### 決着済みの scope（再提案しない）
 
-- **Multiple panels**: 1 process = 1 panel. A multi-panel UI is a different
-  tool.
-- **Editing**: display only. stdin is the source of truth; glance is a
-  read-only viewer.
-- **Interaction**: a link click is acceptable; anything beyond belongs in a
-  Raycast extension or similar.
-- **Syntax highlighting**: code blocks have no syntax highlighting until
-  the user asks for it (user decision 2026-12-07; the two candidate ways to
-  add it are recorded in furrow t-ma6k).
+- **複数の panel**: 1 プロセス = 1 panel。複数の panel を持つ UI は別の tool。
+- **編集**: 表示のみ。stdin が正本で、glance は read-only の viewer。
+- **操作**: link の click は許容する。それを超えるものは、Raycast の extension などの領分。
+- **syntax highlighting**: ユーザーが求めるまで、code block に syntax highlighting は付けない（2026-12-07 のユーザーの
+  決定。付ける方法の候補 2 つは furrow の t-ma6k に記録してある）。
 
-## CLI surface
+## CLI の surface
 
-The flag reference is `glance --help`, rendered by `HelpText.render` in
-GlanceCore from `Defaults` (panel width / body font size / auto-height
-clamp / title-bar slack / text inset live there and nowhere else).
-README § CLI is that output pasted verbatim; build.yml diffs the two, so a
-help change is a README change in the same PR. This file carries no
-third copy — only the rules the text cannot show:
+flag の reference は `glance --help` で、GlanceCore の `HelpText.render` が `Defaults` から描画する（panel の幅 / 本文の
+font size / auto-height の clamp / title bar の slack / text の inset は `Defaults` だけにあり、ほかのどこにも無い）。
+README § CLI はその出力をそのまま貼ったもので、build.yml が両者を diff する。だから help の変更は、同じ PR での README の
+変更でもある。このファイルは 3 つ目の写しを持たず、help の text が示せない規則だけを持つ:
 
-`--sticky` is mutually exclusive with `--hud` (no X button) and
-`--auto-close` (contradictory); combining makes `parseArgs` throw
-`invalidCombination`, exit 2. The sized options (`--auto-close` /
-`--width` / `--height` / `--font-size`) reject 0 and negatives
-(`nonPositive`, exit 2) — there is no "0 = off" spelling; omit the flag.
-`parseArgs` is `throws(ArgsParseError)`; every case carries its stderr
-line in `message`.
+`--sticky` は、`--hud`（X button が無い）とも `--auto-close`（矛盾する）とも排他。組み合わせると `parseArgs` が
+`invalidCombination` を throw し、exit 2 になる。大きさを取る option（`--auto-close` / `--width` / `--height` /
+`--font-size`）は、0 と負の数を拒む（`nonPositive`、exit 2）。「0 = off」という書き方は無い。flag を省く。`parseArgs` は
+`throws(ArgsParseError)` で、どの case も stderr に出す行を `message` に持つ。
 
-**atelier Phase 3 (the family CLI-grammar unification): glance is OUT.** As
-data-processing (stdin→panel one-shot; 0 domains / 1 verb) it is outside
-the yabai-style domain-verb grammar, and it **already conforms** to the
-cross-cutting sub-conventions — no further migration:
+**atelier Phase 3（family の CLI 文法の統一）: glance は対象外。** データ処理（stdin→panel の one-shot。0 domain /
+1 verb）なので、yabai 式の domain-verb 文法の外にある。横断的な副規約には**すでに適合している**ので、これ以上の移行は
+無い:
 
-- canonical-only — the only short aliases are the family carve-outs `-h` /
-  `-V` (no other bare-flag aliases). `--at <x> <y>` is already
-  space-separated.
-- unknown flags are loud: `ArgsParseError.unknownFlag` → stderr + **exit 2**
-  (no silent fallback).
-- **The defended exception**: empty stdin is a **silent exit 0** (never an
-  empty panel when the upstream returns nothing = the Unix filter tail;
-  the guard in `Main.swift`).
+- canonical-only — 短い alias は、family の例外である `-h` / `-V` だけ（ほかに素の flag の alias は無い）。
+  `--at <x> <y>` は、すでに空白区切り。
+- 未知の flag は、はっきり失敗させる: `ArgsParseError.unknownFlag` → stderr + **exit 2**（黙った fallback は無い）。
+- **守り通す例外**: 空の stdin は**黙った exit 0**（上流が何も返さないときに、空の panel を決して出さない = Unix filter の
+  末尾。`Main.swift` の guard）。
 
-Canon: [cli-grammar.md](https://github.com/akira-toriyama/atelier/blob/main/docs/cli-grammar.md).
+正本: [cli-grammar.md](https://github.com/akira-toriyama/atelier/blob/main/docs/cli-grammar.md)。
 
-## Debugging
+## デバッグ
 
-| Log sink | Condition |
+| log の出力先 | 条件 |
 |---|---|
-| stderr | parse errors / launch failures, or the `GLANCE_DEBUG=1` debug mirror |
-| `/tmp/glance.log` | the verbose trace under `GLANCE_DEBUG=1` (args / stdin size / panel frame / dismiss) |
-| (none) | silent in normal operation. "No result shows" → suspect the upstream pipeline |
+| stderr | parse のエラー / 起動の失敗、または `GLANCE_DEBUG=1` の debug の mirror |
+| `/tmp/glance.log` | `GLANCE_DEBUG=1` での verbose な trace（args / stdin の大きさ / panel の frame / dismiss） |
+| （なし） | 通常の動作では何も出さない。「結果が出ない」→ 上流の pipeline を疑う |
 
-Fast paths for investigation:
+調査の近道:
 
-- `printf 'x' | glance --title test` for the minimal display check
-  (prepend `GLANCE_DEBUG=1` for the trace:
-  `printf 'x' | GLANCE_DEBUG=1 glance --title test`)
-- `./run.sh` (bare) / `--demo` launch with `GLANCE_DEBUG=1` (stderr +
-  /tmp/glance.log)
-- For upstream problems, `... | tee /tmp/glance-in.txt | glance ...` lets
-  you inspect the input
+- 表示の最小の確認は `printf 'x' | glance --title test`（trace を見るには `GLANCE_DEBUG=1` を前に付ける:
+  `printf 'x' | GLANCE_DEBUG=1 glance --title test`）
+- `./run.sh`（引数なし） / `--demo` は `GLANCE_DEBUG=1` で起動する（stderr + /tmp/glance.log）
+- 上流の問題では、`... | tee /tmp/glance-in.txt | glance ...` で入力を調べられる
 
-**The only verbose trigger is the `GLANCE_DEBUG` environment variable**
-(there is no `--debug` flag — unified with the facet/chord/wand/perch
-family). A normal pipe launch never sets it and stays quiet. The logger
-is sill's `LogKit` (`Log(app: "glance")`, the `log` instance in
-`GlanceCore`; always-on `log.line` + gated `log.debug`) — glance carries
-no Log.swift of its own.
+**verbose にする引き金は、環境変数 `GLANCE_DEBUG` だけ**（`--debug` の flag は無い — facet/chord/wand/perch の family と
+統一）。通常の pipe での起動はこれを決して設定せず、静かなまま。logger は sill の `LogKit`（`Log(app: "glance")`、
+`GlanceCore` にある `log` の instance。常に出る `log.line` + 条件付きの `log.debug`）で、glance は自前の Log.swift を
+持たない。
 
-## Conventions
+## 規約
 
-- **Commits**: gitmoji-driven — `<:gitmoji:>[(<scope>)][!] <subject>`. The
-  leading `:code:` IS the type (the Conventional `<type>` word is retired;
-  legacy `<type>(scope):` tokens are accept-and-ignored by the lint, so old
-  history passes). The machine canon is `glyph rules`; install the local
-  hook with `glyph hook install`
-- **PRs**: titles use the same format (`commit-lint.yml` checks).
-- **Comments**: write the WHY. The WHAT is told by identifiers. No stacked
-  docstrings.
-- **Dependencies**: additions via SwiftPM are fine; licenses limited to
-  MIT / Apache-2 compatible. Justify `Package.swift` additions in the PR
-  description (e.g. "swift-markdown: for GFM tables / task lists /
-  strikethrough"). Mind build time and binary size.
+- **Commit**: gitmoji 駆動 — `<:gitmoji:>[(<scope>)][!] <subject>`。先頭の `:code:` が type そのもの（Conventional の
+  `<type>` の語は廃止。古い `<type>(scope):` の token は、lint が受け入れて無視するので、古い履歴は通る）。機械の正本は
+  `glyph rules`。local の hook は `glyph hook install` で入れる
+- **PR**: タイトルは同じ形式を使う（`commit-lint.yml` が検査する）。
+- **コメント**: WHY を書く。WHAT は識別子が語る。docstring を積み重ねない。
+- **依存**: SwiftPM での追加はしてよい。license は MIT / Apache-2 互換に限る。`Package.swift` への追加は、PR の説明で
+  理由を示す（例: "swift-markdown: for GFM tables / task lists / strikethrough"）。build 時間と binary の大きさに気を配る。
 
-## CI (.github/workflows)
+## CI（.github/workflows）
 
-| File | Role |
+| ファイル | 役割 |
 |---|---|
-| `build.yml` | on PR: `./build.sh` + `swift test` + a `--version` sanity check + README § CLI ≡ `--help` diff + a panel shown by the binary alone, on a macos runner |
-| `shellcheck.yml` | lint the shell scripts |
-| `commit-lint.yml` | commit / PR titles follow the convention (delegated to the reusable) |
-| `glossary.yml` | build the glossary SPA from `docs/glossary.md` and deploy to GitHub Pages (PRs build only) |
-| `taplo.yml` | TOML lint over `**/*.toml` (delegated to the reusable) |
-| `release.yml` | delegates to glyph's reusable (binary mode) — semver/notes derived from gitmoji, rolling draft upserted. Its `version-sync` job fails when `GlanceVersion.current` (`Sources/GlanceCore/Version.swift`) ≠ the draft's tag: the PR that moves the verdict bumps the constant (glyph never rewrites source; the tap formula's `brew test` asserts `--version`) |
-| `update-tap.yml` | auto-bump `akira-toriyama/homebrew-tap` after a release publishes |
+| `build.yml` | PR で: `./build.sh` + `swift test` + `--version` の sanity check + README § CLI ≡ `--help` の diff + binary 単独での panel の表示。macos runner で動く |
+| `shellcheck.yml` | shell script の lint |
+| `commit-lint.yml` | commit / PR のタイトルが規約に従っているか（reusable に委ねる） |
+| `glossary.yml` | `docs/glossary.md` から glossary の SPA を build し、GitHub Pages に deploy する（PR では build だけ） |
+| `taplo.yml` | `**/*.toml` の TOML の lint（reusable に委ねる） |
+| `release.yml` | glyph の reusable（binary mode）に委ねる — semver/notes は gitmoji から導き、rolling draft を upsert する。`version-sync` の job は、`GlanceVersion.current`（`Sources/GlanceCore/Version.swift`）≠ draft の tag なら失敗する: 判定を動かす PR が定数を上げる（glyph は source を決して書き換えない。tap の formula の `brew test` が `--version` を assert する） |
+| `update-tap.yml` | release の publish の後に `akira-toriyama/homebrew-tap` を自動で上げる |
 
-The other five (`actionlint.yml` / `repo-policy.yml` / `task-lane.yml` /
-`version-preview.yml` / `zizmor.yml`), plus `commit-lint.yml` and
-`taplo.yml` above, are fleet-synced canonicals: never edit the per-repo
-copy — change the source in `akira-toriyama/.github` and let fleet-sync
-propagate it.
+残りの 5 つ（`actionlint.yml` / `repo-policy.yml` / `task-lane.yml` / `version-preview.yml` / `zizmor.yml`）と、上の
+`commit-lint.yml` と `taplo.yml` は、fleet-sync が配る正本の写し。repo ごとの写しは決して編集せず、
+`akira-toriyama/.github` にある元を変えて、fleet-sync に行き渡らせる。
 
-`update-tap.yml` needs `HOMEBREW_TAP_DEPLOY_KEY` (the private half of the
-tap's write deploy key; fleet-sync fans it out — t-6bhz). With neither it nor
-the deprecated `HOMEBREW_TAP_TOKEN` set, the run fails loudly with the
-remediation — there is no silent skip.
+`update-tap.yml` には `HOMEBREW_TAP_DEPLOY_KEY` が要る（tap の write 権限の deploy key の秘密鍵の側。fleet-sync が各 repo に
+配る — t-6bhz）。これも、非推奨の `HOMEBREW_TAP_TOKEN` も設定されていないと、run は直し方を示してはっきり失敗する。
+黙った skip は無い。
 
-## References (house-style sources)
+## 参照（house style の出どころ）
 
-glance's style deliberately aligns with:
+glance の style は、意図して次のものに揃えている:
 
 - [facet](https://github.com/akira-toriyama/facet) — workspace + window manager
 - [chord](https://github.com/akira-toriyama/chord) — hotkey daemon
-- [perch](https://github.com/akira-toriyama/perch) — keyboard-driven UI navigator
+- [perch](https://github.com/akira-toriyama/perch) — キーボードで操作する UI navigator
 - [wand](https://github.com/akira-toriyama/wand) — gesture + launcher
 
-Shared: the SwiftPM 3-layer split / English-only docs (the fleet
-doc-consistency policy) / `run.sh` `stop.sh` / `scripts/build-icon.sh` /
-SF Symbol icons / `--help` `--version` CLI / the commit-msg hook /
-multi-workflow CI / the Homebrew tap kept out-of-repo.
+共通するもの: SwiftPM の 3 層の分割 / 英語のみの docs（fleet の doc-consistency policy） / `run.sh` `stop.sh` /
+`scripts/build-icon.sh` / SF Symbol の icon。`--help` `--version` の CLI / commit-msg hook / 複数の workflow による CI /
+repo の外に置く Homebrew tap も共通する。
 
-Integration partners (from glance's viewpoint):
+連携の相手（glance から見て）:
 
-- The trigger (a chord hotkey, text-selection watching, …) — streams the
-  selected text into the pipeline as `$SELECTION`.
-- [wand](https://github.com/akira-toriyama/wand) — `wand tome --open` shows
-  the action-choice UI; the clicked item's action-cmd calls glance at the
-  pipeline's tail.
+- trigger（chord の hotkey、text の選択の監視、…） — 選択された text を `$SELECTION` として pipeline に流す。
+- [wand](https://github.com/akira-toriyama/wand) — `wand tome --open` が action を選ぶ UI を出す。click された項目の
+  action-cmd が、pipeline の末尾で glance を呼ぶ。
 
-## Shared libraries (atelier)
+## 共有 library（atelier）
 
-This app rides the swift app family's shared libraries (plan:
-[atelier](https://github.com/akira-toriyama/atelier)). A responsibility a
-shared lib owns is **extended on the library side, never reimplemented**
-(the north star: never again say "imitate facet's theme"). The exact
-module → target wiring: [Package.swift](Package.swift) is the truth.
+このアプリは、swift のアプリ family の共有 library に乗っている（計画:
+[atelier](https://github.com/akira-toriyama/atelier)）。共有 library が持つ責務は、**library の側で拡張し、決して
+再実装しない**（最終的な目標: 「facet の theme を真似て」と二度と言わない）。module → target の正確な配線は、
+[Package.swift](Package.swift) が正本。
 
-- **[sill](https://github.com/akira-toriyama/sill)** — the shared theming
-  foundation; design →
-  [`docs/DESIGN.md`](https://github.com/akira-toriyama/sill/blob/main/docs/DESIGN.md).
-  glance uses: `Palette` / `PaletteKit` (theming) and `LogKit` (the
-  `/tmp/glance.log` + `GLANCE_DEBUG` logger, from `GlanceCore`).
-- **[swift-toml-edit](https://github.com/akira-toriyama/swift-toml-edit)**
-  (the family's only TOML implementation) is **unused** in glance (a
-  data-processing app with no config.toml).
+- **[sill](https://github.com/akira-toriyama/sill)** — 共有の theming の土台。設計 →
+  [`docs/DESIGN.md`](https://github.com/akira-toriyama/sill/blob/main/docs/DESIGN.md)。
+  glance が使うもの: `Palette` / `PaletteKit`（theming）と `LogKit`（`/tmp/glance.log` + `GLANCE_DEBUG` の logger。
+  `GlanceCore` から使う）。
+- **[swift-toml-edit](https://github.com/akira-toriyama/swift-toml-edit)**（family で唯一の TOML の実装）は、glance では
+  **使っていない**（config.toml を持たない、データ処理のアプリ）。
 
-## Roadmap board (GitHub Projects)
+## Roadmap の board（GitHub Projects）
 
-Issue operations (the aggregate Project "roadmap" #5, Inbox default /
-Status flow / `Closes #N`) are family-wide policy. Canon →
+issue の操作（集約の Project "roadmap" #5、既定は Inbox / Status の流れ / `Closes #N`）は、family 全体の方針。正本 →
 https://github.com/akira-toriyama/atelier/blob/main/docs/roadmap-board.md
