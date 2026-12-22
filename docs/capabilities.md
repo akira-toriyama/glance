@@ -113,7 +113,7 @@ Every path ships the bare binary. There is no `.app` and no `package.sh`.
 | Path | What it does |
 |---|---|
 | Homebrew `akira-toriyama/tap/glance` | builds the release tag's tarball with `swift build` and installs the binary |
-| `./install.sh` | runs `build.sh`, then copies `bin/glance` to `~/.local/bin` |
+| `./install.sh` | runs `build.sh`, then copies `bin/glance` to `~/.local/bin`; does nothing when another `glance` is on PATH |
 | The GitHub release | carries `glance` and `glance.sha256` |
 
 The binary has to work with no file beside it (`build.yml`, "Binary alone shows a
