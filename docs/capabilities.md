@@ -52,7 +52,7 @@ Terms follow [glossary.md](glossary.md).
 | Dismiss: Esc, once the text or the title bar was clicked | VM | VM: yes, 3 of 3 |
 | Dismiss: ⌘W, under the same condition | VM | VM: **missing** |
 | Dismiss: `--auto-close` | VM | stays in glance |
-| Dismiss: the close button. It closes the panel only: the process keeps running (section 6) | VM, 4 of 4 | VM: same. The shell reports no close to its host |
+| Dismiss: the close button, also under `--sticky`. The process ends | test `CloseButtonTests`, VM with the 2.0.1 build, 6 of 6 | VM: **missing**. The panel closes and the process stays: the shell reports no close to its host |
 | `--sticky`: a click outside does not dismiss, and Esc still does | VM | `onOutsideClick: false` |
 | `--hud`: no title bar, rounded corners (10 pt), at least 40 pt high | VM for the title bar, test `PanelGeometryTests` for the height | `.borderless` with a SwiftUI clip |
 | Fades in and out in 0.14 s. A timer, not the animation's completion, ends the process, so it also ends with the display asleep (comment in `ViewerPanel.dismiss`) | read | `ShellFade` waits for the completion. Its duration is a knob (default 0.16 s) |
@@ -128,7 +128,6 @@ them, so its acceptance list states which side wins.
 
 | The documents say | The app does |
 |---|---|
-| The close button ends glance, and it is the main way out of `--sticky` | The panel closes and the process stays, with nothing left on screen. The pipeline that waits for glance waits too. No code observes the close |
 | Esc and ⌘W are the safety valve | Not under `--hud`: a borderless `NSPanel` never becomes key. Elsewhere they work only after a click on the panel |
 | The text view has a find bar (`usesFindBar`) | ⌘F shows nothing: glance has no menu to send the action. sill has no key for it either, but its find bar appears inside SwiftUI's `ScrollView` when the action is sent |
 | ⌘C copies (comment in `ViewerPanel.present`) | It copies nothing, for the same reason. Copy in the right-click menu works. In the sill test panel ⌘C copies |
