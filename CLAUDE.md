@@ -75,9 +75,8 @@ build は SwiftPM（`swift build -c release`）。`build.sh` はそれを包み�
 `apple-tool:,apple:,codesign:` に広げる。`security import -A` は partition list を `apple-tool:` のままにし、
 それでは `codesign` が締め出される（ssh 越しでは `errSecInternalComponent`、GUI の session では SecurityAgent の
 ダイアログ。無人の再 build はそこで止まったままになる）。使える鍵なら、何も出さずに exit 0。list を広げる必要の
-ある鍵で、stdin か stderr が端末でないときは、メッセージを出して exit 1。これは無人の呼び出し元（capsule の
-`verify.sh`、tap の formula）のための family の契約で、glance には今その呼び出し元が無い（capsule の profile は
-無く、tap の `glance.rb` もこれを呼ばない）。`/usr/bin/openssl`（LibreSSL）を `-legacy` なしで使うので、Homebrew の
+ある鍵で、stdin か stderr が端末でないときは、メッセージを出して exit 1。family のどのアプリにも、これを
+無人で呼ぶものは無い。`/usr/bin/openssl`（LibreSSL）を `-legacy` なしで使うので、Homebrew の
 openssl に依存しない。list を読み返すには、keychain を unlock した状態で `security dump-keychain -a` を使う
 （lock された keychain では `partition_id` の項目が出ない）。Tart VM で測定（macOS 26.5、2026-11-08）。この Mac では、
 facet / halo / perch / wand の鍵がすでに `apple:` を持つ。

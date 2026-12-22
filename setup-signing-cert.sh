@@ -20,13 +20,10 @@ KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
 # and stops at a SecurityAgent dialog in a GUI session, so an unattended rebuild
 # hangs (chord's script, Tart VM, macOS 26.5, 2026-11-07).
 #
-# A usable key stays a silent no-op: the family's unattended callers (capsule's
-# verify.sh, the tap formulas) run this script with its output in a log and stop
-# the run if it fails. glance has no such caller today; the script keeps the
-# family's shape so one can be added without revisiting this. A keychain locked
-# in this session shows no partition_id entry, which reads as "no". No early exit
-# in the awk: closing the pipe would SIGPIPE security, and pipefail would turn
-# that into "no".
+# A usable key stays a silent no-op, so a caller could run this script unattended.
+# No app of the family has such a caller. A keychain locked in this session shows
+# no partition_id entry, which reads as "no". No early exit in the awk: closing the
+# pipe would SIGPIPE security, and pipefail would turn that into "no".
 key_allows_codesign() {
   security dump-keychain -a "$KEYCHAIN" 2>/dev/null | awk -v cn="$CN" '
     /^keychain: /                             { key = 0; named = 0 }
