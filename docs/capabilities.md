@@ -13,7 +13,8 @@ of the maintainer, recorded on the row.
   with synthetic pointer and key events. The sill parts ran there too, in a test
   panel made of `makeWindowShell`, a SwiftUI `ScrollView` and `MarkdownView`. A row
   marked **test** names the test that pins it. Any other row was read from the
-  source and not exercised.
+  source and not exercised, except where it says **offscreen**: run in a window
+  that was never shown.
 - **Who reads it:** each task that replaces a part copies the rows of that part into
   its acceptance list, and checks them again in the virtual machine. A task that
   proves a row wrong corrects the row in its own pull request.
@@ -30,7 +31,7 @@ Terms follow [glossary.md](glossary.md).
 | `NSTextView` on a TextKit 1 stack | selectable text | sill `MarkdownView`, which owns the selectable-rich-text floor. It has no form for plain text |
 | `GlanceLayoutManager` (`NSLayoutManager` subclass) | the inline-code pill | deleted. sill's `InlineCodePillLayoutManager` is a port of it |
 | `MarkdownRenderer` and the direct `swift-markdown` dependency | Markdown to `NSAttributedString` | deleted. sill's `MarkdownRenderer` is a port of it |
-| `NSEvent` monitors in `ViewerPanel.present` | click-outside, Esc, ⌘W | sill `ShellDismissMonitor`, which has Esc only (section 2) |
+| `NSEvent` monitors in `ViewerPanel.present` | click-outside, Esc, ⌘W | sill `ShellDismissMonitor`, which has Esc and clicks in glance's own windows (section 2) |
 | `NSAnimationContext` fades | fade in and out | sill `ShellFade` |
 | `NSPasteboard`, `NSApplication` | `--copy`, the process lifecycle | stay |
 | `PanelGeometry`, `Defaults` (`GlanceCore`) | placement and size | stay |
@@ -44,6 +45,7 @@ Terms follow [glossary.md](glossary.md).
 | Title bar with `--title`, a close button and a zoom button | VM | yes |
 | Dragging the title bar moves the panel. A drag that starts on the text does not move it, although `isMovableByWindowBackground` is set | VM | VM: same |
 | Dragging an edge or a corner resizes the panel | VM | `resizable: true` |
+| Once the panel is key, the arrow, Page Up/Down, Home and End keys scroll the text. At a new panel width the text wraps again | offscreen, without Up and Page Up | offscreen: same |
 | The wheel scrolls the text while the source app keeps key | VM | VM: yes |
 | The first click or drag on the text only makes the panel key. The second drag selects | VM, 3 of 3 | VM: same, 3 of 3 |
 | Dismiss: a left, right or middle click in another app | VM | VM: **missing**. The monitor sees clicks in glance's own windows only |
@@ -55,6 +57,7 @@ Terms follow [glossary.md](glossary.md).
 | `--hud`: no title bar, rounded corners (10 pt), at least 40 pt high | VM for the title bar, test `PanelGeometryTests` for the height | `.borderless` with a SwiftUI clip |
 | Fades in and out in 0.14 s. A timer, not the animation's completion, ends the process, so it also ends with the display asleep (comment in `ViewerPanel.dismiss`) | read | `ShellFade` waits for the completion. Its duration is a knob (default 0.16 s) |
 | Auto height: the text height plus insets, clamped to 80–600 pt | test `PanelGeometryTests` | `NSHostingView.fittingSize` gives the height before a window exists (measured) |
+| Without `--at` the panel is centered on the visible screen. `--height` is taken as it is, with no clamp | test `PanelGeometryTests` | stays in glance |
 | `--at` is pulled inside the visible screen | test `PanelGeometryTests` | stays in glance |
 
 ## 3. The text
@@ -131,6 +134,7 @@ them, so its acceptance list states which side wins.
 | ⌘C copies (comment in `ViewerPanel.present`) | It copies nothing, for the same reason. Copy in the right-click menu works. In the sill test panel ⌘C copies |
 | `--at` is the panel's top left | It is the top left of the content. The title bar sits above it, 32 pt high. Under `--hud` the point is exact |
 | Auto height adds the title bar's height | The 28 pt are added to the content, which excludes the title bar, so a blank band stays under the text |
+| Auto height fits the text | The text is measured 10 pt wider than it is laid out, so a line that wraps only in the panel is not counted. Under `--hud` that last line is out of sight until scrolled (offscreen) |
 | Links have the palette's `primary` colour, `#CBA6F7` | They are `#419CFF`: `NSTextView.linkTextAttributes` wins. sill is the same |
 | Table rules are 0.5 pt and 1.2 pt, and the quote bar is 4 pt | The vertical rules are drawn 7 pt and 8 pt wide and the bar 10 pt: AppKit draws them through `fillBackgroundRectArray` too, which widens every rectangle for the pill. sill is the same |
 | Nested lists align under their parent | Every level from the second on has the same 18 pt indent and the same bullet. sill is the same |
