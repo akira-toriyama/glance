@@ -108,7 +108,7 @@ cd ~/dev/glance
 ## CLI
 
 ```
-glance 2.0.0 — display stdin in a non-activating macOS popover
+glance 2.0.1 — display stdin in a non-activating macOS popover
 
 glance reads stdin and shows it in a floating NSPanel. The panel does
 NOT take keyboard focus from the source app, so it's safe to use as
