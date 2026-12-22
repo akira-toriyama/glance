@@ -57,7 +57,8 @@ Tests/GlanceCoreTests/    ArgsTests / HelpTextTests / PanelGeometryTests。
 Tests/GlanceAdapterMacOSTests/
                           MarkdownRendererTests: AST → attributed string の
                           契約。ViewerPanelTests: panel より背の高い text が
-                          最後まで layout される。
+                          最後まで layout される。CloseButtonTests: panel の
+                          close button が `onDismiss` に届く。
 ```
 
 ## Build / 実行

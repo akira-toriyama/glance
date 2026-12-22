@@ -11,7 +11,7 @@ import PaletteKit
 /// button) fades the panel out, closes it and calls `onDismiss`; the App
 /// layer ends the process there — the adapter never terminates NSApp.
 @MainActor
-public final class ViewerPanel {
+public final class ViewerPanel: NSObject, NSWindowDelegate {
     private let panel: NSPanel
     private let args: Args
     private let text: String
@@ -64,6 +64,8 @@ public final class ViewerPanel {
             palette: palette)
         let frame = Self.frame(for: attributed, args: args)
         panel = Self.makePanel(frame: frame, args: args, palette: palette)
+        super.init()
+        panel.delegate = self
         panel.contentView = Self.makeContent(
             attributed: attributed, frame: frame, fontSize: fontSize,
             palette: palette, hud: args.hud)
@@ -305,6 +307,14 @@ public final class ViewerPanel {
                 [weak self] in self?.dismiss()
             }
         }
+    }
+
+    /// The close button. AppKit would close the panel by itself and tell no
+    /// one, which left the process running with nothing on screen (v2.0.0),
+    /// so the answer is no and `dismiss` closes it.
+    public func windowShouldClose(_ sender: NSWindow) -> Bool {
+        dismiss()
+        return false
     }
 
     private func dismiss() {
