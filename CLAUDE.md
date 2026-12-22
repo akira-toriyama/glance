@@ -11,6 +11,9 @@ UI / config / コードの名前は [`docs/glossary.md`](docs/glossary.md) に�
 `one-shot CLI`、…）だけを使い、`Don't call it:` の側にある同義語は決して使わない。用語の追加と改名は、
 コードの変更と**同じ PR で** glossary に入れる。
 
+panel か Markdown の描画を sill に移す変更は、[`docs/capabilities.md`](docs/capabilities.md)（移行の前にできたことの表）の
+行を受け入れ条件に写し、機能を減らさない。
+
 ## これは何か
 
 **glance** は、stdin で受け取った文字列を **non-activating な macOS の NSPanel** に表示する
