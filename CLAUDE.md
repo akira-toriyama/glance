@@ -83,8 +83,8 @@ build は SwiftPM（`swift build -c release`）。`build.sh` はそれを包み�
 `akira-toriyama/tap/glance`（formula は release tag の tarball を素の `swift build` で build し、
 `update-tap.yml` が formula を上げる）。
 
-`swift test` には完全な Xcode が要る（XCTest は Command Line Tools に入っていない）。`swift build` /
-`./build.sh` には要らない。Tools だけの機械では、`swift build` と binary への probe で検証し、test の結果は CI で読む。
+commit の前に、`swift build` と `swift test` の両方を手元で通す。どの toolchain で動くかと、`no such module 'XCTest'`
+で落ちたときの直し方は、hub の [docs/swift-toolchain.md](https://github.com/akira-toriyama/.github/blob/main/docs/swift-toolchain.md) にある。
 
 ## アーキテクチャ（制約）
 
