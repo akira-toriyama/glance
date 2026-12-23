@@ -11,22 +11,19 @@ public enum PanelGeometry {
     /// Where the panel goes with neither `--at` nor a screen to center on.
     public static let fallbackOrigin = CGPoint(x: 200, y: 200)
 
-    /// Auto height = the text's natural height + the inset both sides + the
-    /// title bar (none under `--hud`), clamped to Defaults' range. An
-    /// explicit `--height` is honored as is — no clamp.
-    public static func height(naturalTextHeight: CGFloat,
+    /// The height under the title bar: `contentHeight` (the text and its
+    /// margins), clamped to Defaults' range. An explicit `--height` is
+    /// honored as is — no clamp.
+    public static func height(contentHeight: CGFloat,
                               requested: CGFloat?,
                               hud: Bool) -> CGFloat {
         if let requested { return requested }
-        let titleBarSlack = CGFloat(hud ? 0 : Defaults.titleBarSlack)
-        let natural = ceil(naturalTextHeight)
-            + CGFloat(Defaults.textInsetY) * 2
-            + titleBarSlack
         let minH = CGFloat(hud ? Defaults.hudMinHeight : Defaults.minHeight)
-        return min(max(natural, minH), CGFloat(Defaults.maxHeight))
+        return min(max(ceil(contentHeight), minH), CGFloat(Defaults.maxHeight))
     }
 
-    /// The anchor is the panel's top-left and the panel extends downward,
+    /// `size` is the whole panel's, title bar included. The anchor is the
+    /// panel's top-left and the panel extends downward,
     /// so the origin is `y - height`. Without an anchor the panel centers
     /// in `visibleFrame`; with no screen at all it sits at `fallbackOrigin`
     /// unclamped.

@@ -12,8 +12,9 @@
 //   GlanceCore         pure logic: argv parsing, the help text and the
 //                      panel defaults, panel geometry, the version constant,
 //                      the process logger (sill LogKit). Foundation only.
-//   GlanceAdapterMacOS NSPanel, NSTextView, event monitors, the markdown
-//                      renderer. AppKit only.
+//   GlanceAdapterMacOS the panel (sill's window shell) and the text in it
+//                      (sill's MarkdownKitUI). The one target with AppKit
+//                      and SwiftUI.
 //   GlanceApp          executable: @main, stdin read, app lifecycle.
 
 import PackageDescription
@@ -30,18 +31,13 @@ let package = Package(
         .library(name: "GlanceCore", targets: ["GlanceCore"]),
     ],
     dependencies: [
-        // swift-markdown (Apache-2): CommonMark + GFM (tables / task lists /
-        // strikethrough) — covering what NSAttributedString(markdown:)
-        // cannot reach. First-party Apple and lightweight.
-        .package(url: "https://github.com/swiftlang/swift-markdown.git",
-                 from: "0.4.0"),
         // sill — the swift app family's shared library (plan atelier).
         // glance consumes `LogKit` (the `/tmp/glance.log` + `GLANCE_DEBUG`
-        // logger, pure, linked from GlanceCore) and `Palette` +
-        // `PaletteKit` (the AppKit resolver): it resolves ONE fixed dark preset (catppuccin-mocha,
-        // ≈ the old hand-tuned #1E1E1E) into the popover's panel chrome +
-        // markdown role colours, so glance's look stays drift-free with the
-        // rest of the family instead of hand-copied hex. No catalog
+        // logger, pure, linked from GlanceCore), `ThemeKit` (the window
+        // shell: the panel, its fades, the ways to dismiss it),
+        // `MarkdownKitUI` (the selectable text, Markdown or plain) and
+        // `Palette` + `PaletteKit`: ONE fixed dark preset
+        // (catppuccin-mocha) colours the panel and the text. No catalog
         // switching (glance is a transient result-view popover, not a
         // themed surface) and no Effects (no border / line-pets).
         //
@@ -54,7 +50,7 @@ let package = Package(
         // resolve. glance's one theme reference is the typed
         // `Theme.catppuccinMocha`, so a catalog cut breaks the build rather
         // than repainting.
-        .package(url: "https://github.com/akira-toriyama/sill", .upToNextMinor(from: "8.9.0")),
+        .package(url: "https://github.com/akira-toriyama/sill", .upToNextMinor(from: "11.1.0")),
     ],
     targets: [
         .target(name: "GlanceCore",
@@ -63,9 +59,10 @@ let package = Package(
             name: "GlanceAdapterMacOS",
             dependencies: [
                 "GlanceCore",
-                .product(name: "Markdown", package: "swift-markdown"),
+                .product(name: "MarkdownKitUI", package: "sill"),
                 .product(name: "Palette", package: "sill"),
                 .product(name: "PaletteKit", package: "sill"),
+                .product(name: "ThemeKit", package: "sill"),
             ]),
         .executableTarget(
             name: "GlanceApp",

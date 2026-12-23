@@ -43,10 +43,10 @@ flowchart TB
     LOG["log (sill LogKit: line / debug)"]
     VERSION["GlanceVersion"]
   end
-  subgraph ADAPTER["GlanceAdapterMacOS — AppKit only here"]
-    PANEL["ViewerPanel (NSPanel + NSTextView)"]
-    RENDER["MarkdownRenderer + GlanceLayoutManager (--markdown)"]
-    MON["NSEvent monitors (click-outside / Esc)"]
+  subgraph ADAPTER["GlanceAdapterMacOS — AppKit and SwiftUI only here"]
+    PANEL["ViewerPanel (sill window shell)"]
+    CONTENT["ViewerContent (sill MarkdownKitUI in a ScrollView)"]
+    MON["sill ShellDismissMonitor (click-outside / Esc / ⌘W / X)"]
     TIMER["--auto-close timer"]
   end
   subgraph APP["GlanceApp — @main"]
@@ -58,7 +58,7 @@ flowchart TB
   MAIN --> PANEL
   PANEL --> DEFAULTS
   PANEL --> GEOM
-  PANEL --> RENDER
+  PANEL --> CONTENT
   PANEL --> MON
   PANEL --> TIMER
   MON -->|dismiss| PANEL
@@ -77,10 +77,9 @@ XCTest.
 - **Don't call it:** parser module, domain layer
 
 ### GlanceAdapterMacOS
-The **AppKit layer** — the only target that imports AppKit: `ViewerPanel`
-(NSPanel creation + NSTextView mounting + the `NSEvent` monitors for
-click-outside / Esc), `MarkdownRenderer` (see markdown rendering) and
-`GlanceLayoutManager` (the inline-code pill drawing).
+The **AppKit and SwiftUI layer** — the only target that imports either:
+`ViewerPanel` (builds, places, fades and dismisses sill's window shell) and
+`ViewerContent` (what the shell shows).
 - Location: [`Sources/GlanceAdapterMacOS/`](../Sources/GlanceAdapterMacOS/)
 - **Don't call it:** ui module, view layer
 
@@ -95,9 +94,9 @@ The `@main` entry. Owns only the lifecycle: parse argv → read stdin →
 ## UI / display
 
 ### ViewerPanel
-glance's **sole UI surface**. An `NSPanel` with the `.nonactivatingPanel`
-style mask + `becomesKeyOnlyIfNeeded` — a panel that **never steals the
-source app's focus** (toolbar-like UX preserving the source app's focus).
+glance's **sole UI surface**: sill's window shell (`makeWindowShell`), a
+panel that **never steals the source app's focus** (toolbar-like UX
+preserving the source app's focus).
 - Code: [`Sources/GlanceAdapterMacOS/ViewerPanel.swift`](../Sources/GlanceAdapterMacOS/ViewerPanel.swift)
 - **Don't call it:** modal, popup, window, dialog, viewer window
 
@@ -109,21 +108,18 @@ style mask + `becomesKeyOnlyIfNeeded` + `orderFrontRegardless()` (never
 - **Don't call it:** floating window, tool window, hud
 
 ### markdown rendering
-The display processing under `--markdown`. Parses to an AST with
-**swift-markdown** and lowers it via the hand-rolled `MarkdownRenderer`
-(`MarkupVisitor`) into `NSAttributedString` (hand-rolled because tables /
-task lists / strikethrough never render through the stock API). Colors come
-from the sill-derived `Style` (`foreground` / `tertiary` / `primary` /
-`border`). A code block is one mono font in `foreground`, with no syntax
-highlighting; its fence language shows only as a label in the top-right
-corner of the block.
-- Code: [`Sources/GlanceAdapterMacOS/MarkdownRenderer.swift`](../Sources/GlanceAdapterMacOS/MarkdownRenderer.swift)
+The display processing under `--markdown`, done by sill's `MarkdownView`;
+text without the flag goes through its `PlainTextView`. A code block is one
+mono font in `foreground`, with no syntax highlighting; its fence language
+shows only as a label in the top-right corner of the block.
+- Code: [`Sources/GlanceAdapterMacOS/ViewerContent.swift`](../Sources/GlanceAdapterMacOS/ViewerContent.swift)
 - **Don't call it:** rich text, html render, `NSAttributedString(markdown:)`
 
 ### dismiss paths
 The **4 paths** by which the panel closes:
-(1) a click outside the panel (global mouse monitor) /
-(2) Esc / ⌘W (a local key monitor while the panel is transiently key) /
+(1) a click outside the panel /
+(2) Esc / ⌘W while the panel is transiently key (an open find bar takes the
+first Esc) /
 (3) the `--auto-close N` N-second timer /
 (4) the standard panel close button.
 `--sticky` disables (1)(3); `--hud` is borderless and lacks (4).
@@ -147,7 +143,8 @@ exit 2 — there is no "0 = off" spelling).
 - **Don't call it:** ttl, timeout, auto-dismiss
 
 ### `--at <x> <y>`
-The flag placing the panel's top-left anchor in **Cocoa coordinates**
+The flag placing the top left of the whole panel, title bar included, in
+**Cocoa coordinates**
 (Y-up, across all screens; either may be negative). Directly consistent
 with the coordinates the trigger passes (a chord hotkey, text-selection
 watching, …) — the same shape as the wand `tome --open --at` contract.

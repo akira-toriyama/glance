@@ -12,9 +12,8 @@ public enum Defaults {
     /// `--hud` has no title bar and shows short toasts, so it may be shorter.
     public static let hudMinHeight: Double = 40
     public static let maxHeight: Double = 600
-    /// Title-bar height added to the auto-sized height (0 under `--hud`).
-    public static let titleBarSlack: Double = 28
-    /// NSTextView container inset (x / y), both sides.
+    /// The margin around the text (x / y), both sides. The text view adds
+    /// 5pt of its own on the left and on the right.
     public static let textInsetX: Double = 18
     public static let textInsetY: Double = 14
 }
