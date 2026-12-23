@@ -135,10 +135,12 @@ public final class ViewerPanel {
     }
 
     private func escape() {
-        let scrollViews = panel.contentView?.subtree.compactMap { $0 as? NSScrollView } ?? []
-        guard let scrollView = scrollViews.first(where: \.isFindBarVisible)
+        guard let text = (panel.contentView as? ViewerHostingView)?.textView,
+              let scrollView = text.enclosingScrollView, scrollView.isFindBarVisible
         else { return dismiss() }
         scrollView.isFindBarVisible = false
+        // The bar had the focus, and AppKit leaves it nowhere.
+        panel.makeFirstResponder(text)
     }
 
     private func dismiss() {

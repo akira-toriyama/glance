@@ -133,6 +133,7 @@ final class ViewerPanelTests: XCTestCase {
 
         NSApp.sendEvent(try key("\u{1b}", 53, [], in: shown.window))
         XCTAssertFalse(scroll.isFindBarVisible)
+        XCTAssertIdentical(shown.window.firstResponder, shown.textView, "the arrow keys scroll again")
         RunLoop.main.run(until: Date().addingTimeInterval(0.4))
         XCTAssertEqual(dismissals, 0)
         XCTAssertTrue(shown.window.isVisible)
