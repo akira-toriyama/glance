@@ -162,7 +162,7 @@ public final class ViewerPanel {
 /// and what the margin and the space below it hit takes no click.
 private final class ViewerHostingView: NSHostingView<ViewerContent> {
     /// nil until the first layout.
-    var textView: NSTextView? { subtree.lazy.compactMap { $0 as? NSTextView }.first }
+    var textView: NSText? { subtree.lazy.compactMap { $0 as? NSText }.first }
 
     override func mouseDown(with event: NSEvent) {
         guard let textView else { return super.mouseDown(with: event) }
