@@ -37,8 +37,8 @@ lifecycle / dismiss paths).
 ```mermaid
 flowchart TB
   subgraph CORE["GlanceCore — pure logic"]
-    ARGS["Args / parseArgs"]
-    DEFAULTS["Defaults + HelpText"]
+    ARGS["GlanceCLI (sill CLIKit grammar) / Args"]
+    DEFAULTS["Defaults"]
     GEOM["PanelGeometry (height / anchor → frame / clamp)"]
     LOG["log (sill LogKit: line / debug)"]
     VERSION["GlanceVersion"]
@@ -53,8 +53,8 @@ flowchart TB
     MAIN["argv → stdin → NSApp.run → present"]
   end
   MAIN --> ARGS
-  MAIN --> DEFAULTS
-  MAIN --> VERSION
+  ARGS --> DEFAULTS
+  ARGS --> VERSION
   MAIN --> PANEL
   PANEL --> DEFAULTS
   PANEL --> GEOM
@@ -70,7 +70,7 @@ flowchart TB
 ## Layers / modules
 
 ### GlanceCore
-The **pure-logic layer**. `Args` / `parseArgs` / `Defaults` / `HelpText` /
+The **pure-logic layer**. `GlanceCLI` / `Args` / `Defaults` /
 `PanelGeometry` / `GlanceVersion` / the `log` instance (sill `LogKit`) live here. Foundation only — no AppKit. The unit-testable range under
 XCTest.
 - Location: [`Sources/GlanceCore/`](../Sources/GlanceCore/)
@@ -130,15 +130,24 @@ first Esc) /
 
 ## CLI / I/O
 
+### GlanceCLI
+glance's command line as one table: a sill `CLIKit.Grammar` **without
+domains**, because glance has one action. The flags, `--help`, `--version`
+and the usage errors come from it. What a value means is judged by
+`Args.init(_:)`, not by the table.
+- Code: [`Sources/GlanceCore/GlanceCLI.swift`](../Sources/GlanceCore/GlanceCLI.swift)
+- **Don't call it:** argument parser, options, HelpText
+
 ### stdin pipeline
 glance's **only input path**. HTTP calls etc. are the **upstream's job**;
 glance just displays the received string. Empty stdin is a **no-op** (quiet
-exit 0, never an empty panel).
+exit 0, never an empty panel). Stdin that is not UTF-8 is an error: one line
+on stderr and exit 1.
 - **Don't call it:** input, source, data feed
 
 ### `--auto-close`
 The CLI flag auto-dismissing the panel after `<seconds>`. Unset = no
-timer; the value must be > 0 (0 or a negative is a `parseArgs` error,
+timer; the value must be > 0 (0 or a negative is a usage error,
 exit 2 — there is no "0 = off" spelling).
 - **Don't call it:** ttl, timeout, auto-dismiss
 
@@ -177,9 +186,9 @@ The strict "clicking outside the panel does not close it" mode. The
 **title bar's X button** is the primary dismiss path; click-outside and
 `--auto-close` are disabled. Esc / ⌘W remain as the safety valve so a
 mis-press can never wedge you. For long-lived references. Mutually
-exclusive with `--hud` (no X button) / `--auto-close` (contradictory) —
-`parseArgs` errors.
-- Code: [`Sources/GlanceCore/Args.swift`](../Sources/GlanceCore/Args.swift) (post-parse validation)
+exclusive with `--hud` (no X button) / `--auto-close` (contradictory):
+together they are a usage error, exit 2.
+- Code: [`Sources/GlanceCore/Args.swift`](../Sources/GlanceCore/Args.swift) (`Args.init(_:)`)
 - **Don't call it:** pinned, persistent panel, modal
 
 ### one-shot CLI

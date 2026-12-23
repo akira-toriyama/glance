@@ -39,8 +39,8 @@ trigger（検出） → wand（menu で action を選ぶ） → shell action（c
 
 ```
 Sources/
-  GlanceCore/             純粋なロジック: argv の parser（Args / parseArgs /
-                          エラー）、Defaults + HelpText、PanelGeometry
+  GlanceCore/             純粋なロジック: CLI（sill の CLIKit の文法表
+                          GlanceCLI と、値の意味を判定する Args）、Defaults、PanelGeometry
                           （auto-height の clamp / anchor → frame / 画面内への
                           clamp）、GlanceVersion、`log` の instance（sill の
                           LogKit）。Foundation のみ — AppKit は無し。
@@ -49,9 +49,10 @@ Sources/
                           fade させ、dismiss する。ViewerContent: その中の
                           SwiftUI（ScrollView と、sill の MarkdownKitUI の
                           text view）。AppKit と SwiftUI があるのはここだけ。
-  GlanceApp/              @main: argv を parse → stdin を読む → NSApp を起動 →
-                          ViewerPanel.present。ライフサイクル。
-Tests/GlanceCoreTests/    ArgsTests / HelpTextTests / PanelGeometryTests。
+  GlanceApp/              @main: GlanceCLI に stdin の読み方と panel の出し方を
+                          渡して dispatch → NSApp を起動 → ViewerPanel.present。
+                          ライフサイクル。
+Tests/GlanceCoreTests/    GlanceCLITests / PanelGeometryTests。
 Tests/GlanceAdapterMacOSTests/
                           ViewerPanelTests: panel の位置、自動の高さ、focus、
                           Esc と find bar。CloseButtonTests: panel の close
@@ -113,6 +114,7 @@ commit の前に、`swift build` と `swift test` の両方を手元で通す。
   build.yml の "Binary alone shows a panel" の step は、`.build` をよそへ移したうえで、空のディレクトリから binary を
   動かす。
 - **空の stdin は no-op**: pipeline の上流が何も出さなかったときに、空の panel を決して出さない（= 静かに exit 0）。
+  UTF-8 でない stdin は空として扱わず、stderr に 1 行出して exit 1 にする。
 - **network を呼ばない**: HTTP は pipeline の上流の仕事。glance は表示だけをする。
 
 ### 決着済みの scope（再提案しない）
@@ -125,25 +127,27 @@ commit の前に、`swift build` と `swift test` の両方を手元で通す。
 
 ## CLI の surface
 
-flag の reference は `glance --help` で、GlanceCore の `HelpText.render` が `Defaults` から描画する（panel の幅 / 本文の
-font size / auto-height の clamp / 文の余白は `Defaults` だけにあり、ほかのどこにも無い）。
+flag の reference は `glance --help` で、sill の `CLIKit` が GlanceCore の文法表 `GlanceCLI` から描画する。表は数を
+`Defaults` から引く（panel の幅 / 本文の font size / auto-height の clamp / 文の余白は `Defaults` だけにあり、ほかの
+どこにも無い）。文法の規則と、採用の手順は sill の
+[docs/clikit.md](https://github.com/akira-toriyama/sill/blob/main/docs/clikit.md) にある。
 README § CLI はその出力をそのまま貼ったもので、build.yml が両者を diff する。だから help の変更は、同じ PR での README の
 変更でもある。このファイルは 3 つ目の写しを持たず、help の text が示せない規則だけを持つ:
 
-`--sticky` は、`--hud`（X button が無い）とも `--auto-close`（矛盾する）とも排他。組み合わせると `parseArgs` が
-`invalidCombination` を throw し、exit 2 になる。大きさを取る option（`--auto-close` / `--width` / `--height` /
-`--font-size`）は、0 と負の数を拒む（`nonPositive`、exit 2）。「0 = off」という書き方は無い。flag を省く。`parseArgs` は
-`throws(ArgsParseError)` で、どの case も stderr に出す行を `message` に持つ。
+flag の形（未知の flag、値の数、2 回目の同じ flag）は CLIKit が判定し、値の意味は `Args.init(_:)` が判定する。どちらの
+誤りも exit 2 で、stderr に 1 行出す。`--sticky` は、`--hud`（X button が無い）とも `--auto-close`（矛盾する）とも排他。
+大きさを取る option（`--auto-close` / `--width` / `--height` / `--font-size`）は、0 と負の数を拒む。「0 = off」という
+書き方は無い。flag を省く。stdin を読むのは、すべての flag を判定した後: 誤った flag は、入力を待たずに失敗する。
 
-**atelier Phase 3（family の CLI 文法の統一）: glance は対象外。** データ処理（stdin→panel の one-shot。0 domain /
-1 verb）なので、yabai 式の domain-verb 文法の外にある。横断的な副規約には**すでに適合している**ので、これ以上の移行は
-無い:
+**atelier Phase 3（family の CLI 文法の統一）: glance に domain と verb は無い。** データ処理（stdin→panel の
+one-shot）なので、yabai 式の domain-verb 文法の外にあり、CLIKit の domain の無い文法を使う。横断的な副規約には適合して
+いる:
 
 - canonical-only — 短い alias は、family の例外である `-h` / `-V` だけ（ほかに素の flag の alias は無い）。
   `--at <x> <y>` は、すでに空白区切り。
-- 未知の flag は、はっきり失敗させる: `ArgsParseError.unknownFlag` → stderr + **exit 2**（黙った fallback は無い）。
+- 未知の flag は、はっきり失敗させる: stderr + **exit 2**（黙った fallback は無い）。
 - **守り通す例外**: 空の stdin は**黙った exit 0**（上流が何も返さないときに、空の panel を決して出さない = Unix filter の
-  末尾。`Main.swift` の guard）。
+  末尾。`GlanceCLI` の guard）。
 
 正本: [cli-grammar.md](https://github.com/akira-toriyama/atelier/blob/main/docs/cli-grammar.md)。
 
@@ -151,7 +155,7 @@ README § CLI はその出力をそのまま貼ったもので、build.yml が�
 
 | log の出力先 | 条件 |
 |---|---|
-| stderr | parse のエラー / 起動の失敗、または `GLANCE_DEBUG=1` の debug の mirror |
+| stderr | flag の誤り / UTF-8 でない stdin / 起動の失敗、または `GLANCE_DEBUG=1` の debug の mirror |
 | `/tmp/glance.log` | `GLANCE_DEBUG=1` での verbose な trace（args / stdin の大きさ / panel の frame / dismiss） |
 | （なし） | 通常の動作では何も出さない。「結果が出ない」→ 上流の pipeline を疑う |
 
@@ -224,8 +228,9 @@ glance の style は、意図して次のものに揃えている:
 
 - **[sill](https://github.com/akira-toriyama/sill)** — 共有の theming の土台。設計 →
   [`docs/DESIGN.md`](https://github.com/akira-toriyama/sill/blob/main/docs/DESIGN.md)。
-  glance が使うもの: `ThemeKit`（窓殻、fade、dismiss）、`MarkdownKitUI`（選択できる文）、`Palette` / `PaletteKit`
-  （theming）、`LogKit`（`/tmp/glance.log` + `GLANCE_DEBUG` の logger。`GlanceCore` から使う）。
+  glance が使うもの: `CLIKit`（CLI の文法表。`GlanceCore` から使う）、`ThemeKit`（窓殻、fade、dismiss）、
+  `MarkdownKitUI`（選択できる文）、`Palette` / `PaletteKit`（theming）、
+  `LogKit`（`/tmp/glance.log` + `GLANCE_DEBUG` の logger。`GlanceCore` から使う）。
 - **[swift-toml-edit](https://github.com/akira-toriyama/swift-toml-edit)**（family で唯一の TOML の実装）は、glance では
   **使っていない**（config.toml を持たない、データ処理のアプリ）。
 

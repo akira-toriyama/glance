@@ -9,7 +9,7 @@
 // Architecture is hexagonal (Ports & Adapters), mirroring facet / chord /
 // perch:
 //
-//   GlanceCore         pure logic: argv parsing, the help text and the
+//   GlanceCore         pure logic: the command line (sill CLIKit), the
 //                      panel defaults, panel geometry, the version constant,
 //                      the process logger (sill LogKit). Foundation only.
 //   GlanceAdapterMacOS the panel (sill's window shell) and the text in it
@@ -32,10 +32,11 @@ let package = Package(
     ],
     dependencies: [
         // sill — the swift app family's shared library (plan atelier).
-        // glance consumes `LogKit` (the `/tmp/glance.log` + `GLANCE_DEBUG`
-        // logger, pure, linked from GlanceCore), `ThemeKit` (the window
-        // shell: the panel, its fades, the ways to dismiss it),
-        // `MarkdownKitUI` (the selectable text, Markdown or plain) and
+        // glance consumes `CLIKit` (the command-line grammar) and `LogKit`
+        // (the `/tmp/glance.log` + `GLANCE_DEBUG` logger), both pure and
+        // linked from GlanceCore, `ThemeKit` (the window shell: the panel,
+        // its fades, the ways to dismiss it), `MarkdownKitUI` (the
+        // selectable text, Markdown or plain) and
         // `Palette` + `PaletteKit`: ONE fixed dark preset
         // (catppuccin-mocha) colours the panel and the text. No catalog
         // switching (glance is a transient result-view popover, not a
@@ -50,11 +51,15 @@ let package = Package(
         // resolve. glance's one theme reference is the typed
         // `Theme.catppuccinMocha`, so a catalog cut breaks the build rather
         // than repainting.
-        .package(url: "https://github.com/akira-toriyama/sill", .upToNextMinor(from: "11.1.0")),
+        .package(url: "https://github.com/akira-toriyama/sill", .upToNextMinor(from: "13.1.0")),
     ],
     targets: [
-        .target(name: "GlanceCore",
-                dependencies: [.product(name: "LogKit", package: "sill")]),
+        .target(
+            name: "GlanceCore",
+            dependencies: [
+                .product(name: "CLIKit", package: "sill"),
+                .product(name: "LogKit", package: "sill"),
+            ]),
         .target(
             name: "GlanceAdapterMacOS",
             dependencies: [
@@ -69,8 +74,14 @@ let package = Package(
             dependencies: [
                 "GlanceCore",
                 "GlanceAdapterMacOS",
+                .product(name: "CLIKit", package: "sill"),
             ]),
-        .testTarget(name: "GlanceCoreTests", dependencies: ["GlanceCore"]),
+        .testTarget(
+            name: "GlanceCoreTests",
+            dependencies: [
+                "GlanceCore",
+                .product(name: "CLIKit", package: "sill"),
+            ]),
         .testTarget(
             name: "GlanceAdapterMacOSTests",
             dependencies: ["GlanceAdapterMacOS"]),
