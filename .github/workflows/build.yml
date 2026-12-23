@@ -27,8 +27,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # Build-and-test only: build.sh and swift test never invoke git —
-          # drop the persisted checkout token. t-yaxa
+          # Build-and-test only: build.sh asks git for no more than
+          # `git describe`, which needs no token, so drop the persisted
+          # checkout token. t-yaxa
           persist-credentials: false
 
       # Shared Swift build (setup-xcode + SPM cache + build + test), same as
