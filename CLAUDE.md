@@ -155,7 +155,7 @@ one-shot）なので、yabai 式の domain-verb 文法の外にあり、CLIKit �
 
 | log の出力先 | 条件 |
 |---|---|
-| stderr | parse のエラー / 起動の失敗、または `GLANCE_DEBUG=1` の debug の mirror |
+| stderr | flag の誤り / UTF-8 でない stdin / 起動の失敗、または `GLANCE_DEBUG=1` の debug の mirror |
 | `/tmp/glance.log` | `GLANCE_DEBUG=1` での verbose な trace（args / stdin の大きさ / panel の frame / dismiss） |
 | （なし） | 通常の動作では何も出さない。「結果が出ない」→ 上流の pipeline を疑う |
 
@@ -228,8 +228,9 @@ glance の style は、意図して次のものに揃えている:
 
 - **[sill](https://github.com/akira-toriyama/sill)** — 共有の theming の土台。設計 →
   [`docs/DESIGN.md`](https://github.com/akira-toriyama/sill/blob/main/docs/DESIGN.md)。
-  glance が使うもの: `CLIKit`（CLI の文法表。`GlanceCore` から使う）、`ThemeKit`（窓殻、fade、dismiss）、`MarkdownKitUI`（選択できる文）、`Palette` / `PaletteKit`
-  （theming）、`LogKit`（`/tmp/glance.log` + `GLANCE_DEBUG` の logger。`GlanceCore` から使う）。
+  glance が使うもの: `CLIKit`（CLI の文法表。`GlanceCore` から使う）、`ThemeKit`（窓殻、fade、dismiss）、
+  `MarkdownKitUI`（選択できる文）、`Palette` / `PaletteKit`（theming）、
+  `LogKit`（`/tmp/glance.log` + `GLANCE_DEBUG` の logger。`GlanceCore` から使う）。
 - **[swift-toml-edit](https://github.com/akira-toriyama/swift-toml-edit)**（family で唯一の TOML の実装）は、glance では
   **使っていない**（config.toml を持たない、データ処理のアプリ）。
 
