@@ -10,8 +10,8 @@
 // perch:
 //
 //   GlanceCore         pure logic: the command line (sill CLIKit), the
-//                      panel defaults, panel geometry, the version constant,
-//                      the process logger (sill LogKit). Foundation only.
+//                      panel defaults, panel geometry, the process logger
+//                      (sill LogKit). Foundation only.
 //   GlanceAdapterMacOS the panel (sill's window shell) and the text in it
 //                      (sill's MarkdownKitUI). The one target with AppKit
 //                      and SwiftUI.

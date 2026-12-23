@@ -20,7 +20,8 @@ class Glance < Formula
 
   def install
     # A plist that holds only the version, for the linker to put into the
-    # binary. glance has no .app, so this is the plist that Bundle.main reads.
+    # binary. glance has no .app, so Bundle.main reads this plist, and
+    # glance --version prints the version in it.
     system "/usr/libexec/PlistBuddy", "-c",
            "Add :CFBundleShortVersionString string #{version}", buildpath/"version.plist"
 
@@ -41,10 +42,6 @@ class Glance < Formula
   end
 
   test do
-    assert_match version.to_s, shell_output("#{bin}/glance --version")
-    # glance --version prints a constant from glance's source, so the plist
-    # that install puts into the binary has a check of its own.
-    assert_match "\"CFBundleShortVersionString\" = \"#{version}\";",
-                 shell_output("launchctl plist __TEXT,__info_plist #{bin}/glance")
+    assert_equal "glance #{version}\n", shell_output("#{bin}/glance --version")
   end
 end

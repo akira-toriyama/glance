@@ -215,8 +215,8 @@ swift test                 # XCTest (GlanceCoreTests + GlanceAdapterMacOSTests);
 ```
 
 - SwiftPM project, hexagonal 3-layer:
-  `Sources/GlanceCore` (`GlanceCLI` / `Args`, `GlanceVersion`, the `log`
-  instance from sill `LogKit`; Foundation only) /
+  `Sources/GlanceCore` (`GlanceCLI` / `Args`, the `log` instance
+  from sill `LogKit`; Foundation only) /
   `Sources/GlanceAdapterMacOS` (`ViewerPanel`, `ViewerContent`; AppKit
   and SwiftUI live only here) /
   `Sources/GlanceApp` (`@main`: argv → stdin → NSApp lifecycle)
@@ -230,10 +230,11 @@ swift test                 # XCTest (GlanceCoreTests + GlanceAdapterMacOSTests);
   (`glyph hook install` writes a local commit-msg hook that validates it)
 - Release: `release.yml` → rolling draft. Publish in GitHub UI →
   `update-tap.yml` copies `packaging/homebrew/glance.rb` to the tap
-- Version: `GlanceVersion.current` (`Sources/GlanceCore/Version.swift`) is
-  what `--version` prints and what the tap formula's `brew test` asserts.
-  The PR that moves the release verdict sets it to the tag the draft
-  targets; `release.yml`'s `version-sync` job fails on main until it does
+- Version: `build.sh` and the tap formula link it into the binary, and
+  `--version` reads it from there; no source file holds it. `build.sh`
+  takes it from `RELEASE_TAG`, else from `git describe`. A plain
+  `swift build` links no version, and its binary prints
+  `glance (development build)`
 
 ### `swift test` needs full Xcode
 

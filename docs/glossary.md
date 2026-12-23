@@ -41,7 +41,6 @@ flowchart TB
     DEFAULTS["Defaults"]
     GEOM["PanelGeometry (height / anchor → frame / clamp)"]
     LOG["log (sill LogKit: line / debug)"]
-    VERSION["GlanceVersion"]
   end
   subgraph ADAPTER["GlanceAdapterMacOS — AppKit and SwiftUI only here"]
     PANEL["ViewerPanel (sill window shell)"]
@@ -54,7 +53,6 @@ flowchart TB
   end
   MAIN --> ARGS
   ARGS --> DEFAULTS
-  ARGS --> VERSION
   MAIN --> PANEL
   PANEL --> DEFAULTS
   PANEL --> GEOM
@@ -71,7 +69,7 @@ flowchart TB
 
 ### GlanceCore
 The **pure-logic layer**. `GlanceCLI` / `Args` / `Defaults` /
-`PanelGeometry` / `GlanceVersion` / the `log` instance (sill `LogKit`) live here. Foundation only — no AppKit. The unit-testable range under
+`PanelGeometry` / the `log` instance (sill `LogKit`) live here. Foundation only — no AppKit. The unit-testable range under
 XCTest.
 - Location: [`Sources/GlanceCore/`](../Sources/GlanceCore/)
 - **Don't call it:** parser module, domain layer
