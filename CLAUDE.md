@@ -66,7 +66,7 @@ build は SwiftPM（`swift build -c release`）。`build.sh` はそれを包み�
 
 | script | 目的 |
 |---|---|
-| `./build.sh` | swift build → `bin/glance` に cp → codesign（persistent / ad-hoc） |
+| `./build.sh` | swift build（版を binary に入れる） → `bin/glance` に cp → codesign（`CODESIGN_ID` > `.signing-id` > ad-hoc） |
 | `./run.sh`（引数なし） / `--demo` | build + verbose の demo（`GLANCE_DEBUG=1`。panel + stderr + `/tmp/glance.log`）。ほかのアプリの `./run.sh`（起動）にあたる |
 | `./run.sh --install` / `-i` | `install.sh` に委ねる（`~/.local/bin/glance` に置く、quiet）。ほかのアプリの brew install にあたる |
 | `./stop.sh` | panel が残って消えないとき用: 動いている glance をすべて止める。ふだんはユーザーの dismiss で自分から終了する |
