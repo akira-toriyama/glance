@@ -1,4 +1,5 @@
 import AppKit
+import CLIKit
 import Foundation
 import GlanceAdapterMacOS
 import GlanceCore
@@ -10,33 +11,15 @@ import GlanceCore
 enum GlanceApp {
     @MainActor
     static func main() {
-        let argv = Array(CommandLine.arguments.dropFirst())
-        let action: ArgsAction
-        do {
-            action = try parseArgs(argv)
-        } catch {
-            FileHandle.standardError.write(Data("glance: \(error.message)\n".utf8))
-            FileHandle.standardError.write(Data("glance: try --help\n".utf8))
-            exit(2)
-        }
-
-        switch action {
-        case .showHelp:    print(HelpText.render(version: GlanceVersion.current)); exit(0)
-        case .showVersion: print("glance \(GlanceVersion.current)"); exit(0)
-        case .viewer(let args):
-            let text = readStdin()
-            log.debug("stdin: \(text.count) chars; markdown=\(args.markdown) "
-                + "title=\(args.title.isEmpty ? "—" : args.title)")
-            // Empty input is a silent no-op (when curl fails in a
-            // pipeline, an empty panel would just be noise).
-            guard !text.isEmpty else {
-                log.debug("stdin empty — silent no-op exit")
-                exit(0)
-            }
-            runViewer(text: text, args: args)
+        let grammar = GlanceCLI.grammar(
+            readStdin: { FileHandle.standardInput.readDataToEndOfFile() },
+            present: runViewer)
+        if let outcome = CLIKit.dispatch(Array(CommandLine.arguments.dropFirst()), grammar) {
+            CLIKit.finish(outcome)
         }
     }
 
+    /// Returns only if AppKit's run loop does: `terminate` exits the process.
     /// `.accessory`: a transient popover gets no Dock icon and no menu bar.
     @MainActor
     static func runViewer(text: String, args: Args) {
@@ -51,10 +34,4 @@ enum GlanceApp {
         log.debug("panel presented — entering run loop")
         app.run()
     }
-
-    static func readStdin() -> String {
-        let data = FileHandle.standardInput.readDataToEndOfFile()
-        return String(data: data, encoding: .utf8) ?? ""
-    }
-
 }

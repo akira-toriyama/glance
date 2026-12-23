@@ -111,45 +111,38 @@ cd ~/dev/glance
 ## CLI
 
 ```
-glance 2.1.0 — display stdin in a non-activating macOS popover
-
-glance reads stdin and shows it in a floating NSPanel. The panel does
-NOT take keyboard focus from the source app, so it's safe to use as
-the result-display end of a selection-driven pipeline.
+glance — display stdin in a non-activating macOS popover
 
 USAGE
-  some-cmd | glance [flags]
+  glance [--<flag> …]   show stdin in a floating panel;
+                        the source app keeps the keyboard focus
+  glance --help, -h     this help
+  glance --version, -V  print the version
 
 FLAGS
-  --title <s>          window title
-  --at <x> <y>         anchor (Cocoa screen coords, Y-up); panel top-
-                       left at this point. Default: screen center.
-                       Clamped to the visible screen area.
-  --markdown           render stdin as Markdown (CommonMark + GFM:
-                       tables, task lists, strikethrough)
-  --copy               also copy stdin to clipboard (pbcopy)
-  --auto-close <s>     dismiss after N seconds (N > 0)
-  --width <px>         panel width  (default 380; > 0)
-  --height <px>        panel height, title bar not included
-                       (default: auto-size, clamped 80–600pt;
-                       > 0)
-  --font-size <pt>     body font size (default 16; markdown
-                       headings scale relative to this; > 0)
-  --hud                borderless rounded-corner mode for short
-                       toast-style display (no title bar)
-  --sticky             only the title-bar X button dismisses the
-                       panel (no click-outside, no auto-close).
-                       Esc / ⌘W still work as a safety valve.
-                       Mutually exclusive with --hud and
-                       --auto-close.
-  --version / -V       print version, exit
-  --help / -h          print this help, exit
+  --title TEXT          window title
+  --at X Y              top left of the panel, in Cocoa screen coordinates
+                        (Y-up), moved inside the visible screen if needed
+                        (default: centered on the screen)
+  --markdown            render stdin as Markdown (CommonMark + GFM:
+                        tables, task lists, strikethrough)
+  --copy                also copy stdin to the clipboard
+  --auto-close SECONDS  dismiss after SECONDS (> 0)
+  --width PT            panel width (> 0; default: 380)
+  --height PT           panel height, title bar not included (> 0;
+                        default: fits the text, within 80–600)
+  --font-size PT        body font size (> 0; default: 16);
+                        Markdown headings scale with it
+  --hud                 borderless panel with rounded corners and no title
+                        bar, for short toast-style text
+  --sticky              a click outside does not dismiss the panel; its close
+                        button does, and Esc or ⌘W after a click in the panel
+                        (not with --hud or --auto-close)
 
 EXIT CODES
-  0   shown successfully (after dismissal)
-  2   bad flag / parse error (unknown flag, missing or
-      non-numeric value, a sized option ≤ 0, --sticky with
-      --hud or --auto-close)
+  0   success
+      also: stdin is empty, and no panel is shown
+  2   usage error (stderr says why)
 
 EXAMPLES
   printf 'Hello world' | glance --title 'Greeting'
@@ -220,7 +213,7 @@ swift test                 # XCTest (GlanceCoreTests + GlanceAdapterMacOSTests);
 ```
 
 - SwiftPM project, hexagonal 3-layer:
-  `Sources/GlanceCore` (`Args` / `parseArgs`, `GlanceVersion`, the `log`
+  `Sources/GlanceCore` (`GlanceCLI` / `Args`, `GlanceVersion`, the `log`
   instance from sill `LogKit`; Foundation only) /
   `Sources/GlanceAdapterMacOS` (`ViewerPanel`, `ViewerContent`; AppKit
   and SwiftUI live only here) /
@@ -228,9 +221,9 @@ swift test                 # XCTest (GlanceCoreTests + GlanceAdapterMacOSTests);
 - Dependencies (SwiftPM, MIT / Apache-2 compatible only; a new one is
   justified in the PR that adds it):
   - [sill](https://github.com/akira-toriyama/sill) (MIT) — the app
-    family's shared parts: the panel (`ThemeKit`), the text
-    (`MarkdownKitUI`), the colors (`Palette` / `PaletteKit`, one fixed
-    preset) and the logger (`LogKit`)
+    family's shared parts: the command line (`CLIKit`), the panel
+    (`ThemeKit`), the text (`MarkdownKitUI`), the colors (`Palette` /
+    `PaletteKit`, one fixed preset) and the logger (`LogKit`)
 - Commit convention: gitmoji-driven
   (`glyph hook install` writes a local commit-msg hook that validates it)
 - Release: `release.yml` → rolling draft. Publish in GitHub UI →

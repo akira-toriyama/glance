@@ -43,8 +43,8 @@ jobs:
       - name: Sanity check binary
         run: file bin/glance && test -x bin/glance && ./bin/glance --version
 
-      # README § CLI is `--help` pasted verbatim (HelpText.render in
-      # GlanceCore is the one source). The two drifted once (help said
+      # README § CLI is `--help` pasted verbatim (GlanceCLI in GlanceCore is
+      # the one source). The two drifted once (help said
       # NSAttributedString, README said CommonMark + GFM), so a help change
       # must land with the README block in the same PR.
       - name: README § CLI matches --help

@@ -126,7 +126,7 @@ public final class ViewerPanel {
             [weak self] in self?.escape()
         }
 
-        // parseArgs rejects --sticky with --auto-close, so no second guard.
+        // GlanceCLI refuses --sticky with --auto-close, so no second guard.
         if let seconds = args.autoCloseSeconds {
             DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
                 [weak self] in self?.dismiss()
