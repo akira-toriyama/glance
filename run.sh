@@ -57,7 +57,7 @@ def fibonacci(n: int) -> list[int]:
 | task lists | ✅ |
 | ~~deprecated~~ | n/a |
 
-- [x] swift-markdown adopted
+- [x] tables, task lists and strikethrough
 - [x] language label on code blocks
 - [ ] you close this with Esc
 

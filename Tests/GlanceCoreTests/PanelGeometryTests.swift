@@ -6,38 +6,32 @@ final class PanelGeometryTests: XCTestCase {
     // reports it; the measured `present: frame=` values in t-jyxe came from
     // this shape (center → (1730, 740) for 380×172).
     private let screen = CGRect(x: 0, y: 0, width: 3840, height: 1652)
-    private let inset = CGFloat(Defaults.textInsetY) * 2
 
-    func testAutoHeightAddsInsetsAndTitleBar() {
-        XCTAssertEqual(
-            PanelGeometry.height(naturalTextHeight: 100.2, requested: nil, hud: false),
-            101 + inset + CGFloat(Defaults.titleBarSlack))
-    }
-
-    func testAutoHeightUnderHudHasNoTitleBar() {
-        XCTAssertEqual(
-            PanelGeometry.height(naturalTextHeight: 100, requested: nil, hud: true),
-            100 + inset)
+    func testAutoHeightIsTheContentsRoundedUp() {
+        for hud in [false, true] {
+            XCTAssertEqual(
+                PanelGeometry.height(contentHeight: 100.2, requested: nil, hud: hud), 101)
+        }
     }
 
     func testAutoHeightClampsToMin() {
         XCTAssertEqual(
-            PanelGeometry.height(naturalTextHeight: 1, requested: nil, hud: false),
+            PanelGeometry.height(contentHeight: 1, requested: nil, hud: false),
             CGFloat(Defaults.minHeight))
         XCTAssertEqual(
-            PanelGeometry.height(naturalTextHeight: 1, requested: nil, hud: true),
+            PanelGeometry.height(contentHeight: 1, requested: nil, hud: true),
             CGFloat(Defaults.hudMinHeight))
     }
 
     func testAutoHeightClampsToMax() {
         XCTAssertEqual(
-            PanelGeometry.height(naturalTextHeight: 5000, requested: nil, hud: false),
+            PanelGeometry.height(contentHeight: 5000, requested: nil, hud: false),
             CGFloat(Defaults.maxHeight))
     }
 
     func testExplicitHeightIsNotClamped() {
-        XCTAssertEqual(PanelGeometry.height(naturalTextHeight: 5000, requested: 1000, hud: false), 1000)
-        XCTAssertEqual(PanelGeometry.height(naturalTextHeight: 5000, requested: 5, hud: true), 5)
+        XCTAssertEqual(PanelGeometry.height(contentHeight: 5000, requested: 1000, hud: false), 1000)
+        XCTAssertEqual(PanelGeometry.height(contentHeight: 5000, requested: 5, hud: true), 5)
     }
 
     func testAnchorIsTheTopLeft() {

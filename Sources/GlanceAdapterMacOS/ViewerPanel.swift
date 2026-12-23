@@ -2,256 +2,102 @@ import AppKit
 import GlanceCore
 import Palette
 import PaletteKit
+import SwiftUI
+import ThemeKit
 
-/// The viewer showing the input text in a native NSPanel. **Never stealing
-/// focus** is the design core — achieved with the `.nonactivatingPanel`
-/// style + `becomesKeyOnlyIfNeeded`.
+/// The panel that shows the input text: sill's window shell around
+/// `ViewerContent`. **Never stealing focus** is the design core: the shell is
+/// non-activating, takes key only on demand (a click on the text), and comes
+/// to the front without `makeKey`.
 ///
 /// Every dismiss path (Esc / ⌘W / click outside / `--auto-close` / the X
-/// button) fades the panel out, closes it and calls `onDismiss`; the App
-/// layer ends the process there — the adapter never terminates NSApp.
+/// button) fades the panel out and calls `onDismiss`; the App layer ends the
+/// process there — the adapter never terminates NSApp.
 @MainActor
-public final class ViewerPanel: NSObject, NSWindowDelegate {
-    private let panel: NSPanel
+public final class ViewerPanel {
+    private let panel: ShellPanel
     private let args: Args
     private let text: String
     private let onDismiss: @MainActor () -> Void
-    private var clickOutsideMonitor: Any?
-    private var keyDownMonitor: Any?
+    private let monitor = ShellDismissMonitor()
+    /// Esc alone, because it closes an open find bar before the panel.
+    private let escMonitor = ShellDismissMonitor()
 
     /// Fade-in/out duration. Too short looks like a pop; too long collides
     /// with mousing. Matched to Notification Center's ~0.15s.
-    private static let fadeDuration: TimeInterval = 0.14
+    private static let fade = ShellFade(duration: 0.14)
 
-    /// Line-spacing / padding / block-level decoration constants — following
-    /// MacDown GitHub2.css etc., translated into native NSAttributedString.
-    /// Sizes the help text quotes live in `Defaults` (GlanceCore).
-    private static let bodyLineSpacing: CGFloat = 4
-    private static let bodyTextInset = NSSize(width: Defaults.textInsetX,
-                                              height: Defaults.textInsetY)
-    private static let codeBlockIndent: CGFloat = 10
-    private static let codeBlockParagraphSpacing: CGFloat = 6
-    private static let blockquoteIndent: CGFloat = 16
-
-    /// One fixed dark sill preset (catppuccin-mocha, #1E1E2E ≈ the old
-    /// hand-tuned #1E1E1E) and no theme switching: glance is a transient
-    /// result-view popover, not a themed surface.
+    /// One fixed dark sill preset and no theme switching: glance is a
+    /// transient result-view popover, not a themed surface.
     ///
     /// A typed `Theme`, not a name string: `paletteFor` is total over
     /// strings and silently falls back to `terminal` when a theme leaves
     /// the catalog (how sill v1.36.0's removal of `catppuccin-latte` broke
     /// wand). A removed case is a compile error instead.
-    private static let chromeTheme = Theme.catppuccinMocha
-    private static func chromePalette() -> ResolvedPalette {
-        // forceDark: the theme is dark, so pin NSTextView selection / find
-        // bar / scroller system chrome dark (successor of the old .darkAqua
-        // forcing).
-        resolve(chromeTheme.spec, forceDark: true)
-    }
-
-    /// The HUD-mode corner radius — about a macOS notification banner's.
-    private static let hudCornerRadius: CGFloat = 10
+    private static let theme = Theme.catppuccinMocha
 
     public init(text: String, args: Args,
                 onDismiss: @escaping @MainActor () -> Void) {
         self.args = args
         self.text = text
         self.onDismiss = onDismiss
-        let palette = Self.chromePalette()
-        let fontSize = CGFloat(args.fontSize ?? Defaults.fontSize)
-        let attributed = Self.renderAttributed(
-            text: text, markdown: args.markdown, fontSize: fontSize,
+        let palette = resolve(Self.theme.spec, forceDark: true)
+        let background = palette.background ?? .black
+        let viewerText = ViewerText(
+            text: text, markdown: args.markdown,
+            fontSize: CGFloat(args.fontSize ?? Defaults.fontSize),
             palette: palette)
-        let frame = Self.frame(for: attributed, args: args)
-        panel = Self.makePanel(frame: frame, args: args, palette: palette)
-        super.init()
-        panel.delegate = self
-        panel.contentView = Self.makeContent(
-            attributed: attributed, frame: frame, fontSize: fontSize,
-            palette: palette, hud: args.hud)
+        panel = Self.makePanel(args: args, background: background)
+        let content = ViewerHostingView(rootView: ViewerContent(
+            text: viewerText, background: background, hud: args.hud))
+        // The panel's size is set below and by the user's resize, never by
+        // the content.
+        content.sizingOptions = []
+        panel.contentView = content
+        panel.setFrame(Self.frame(of: panel, showing: viewerText, args: args),
+                       display: false)
+        // Else the first click gives the panel key and leaves the focus
+        // nowhere, and the arrow, page, Home and End keys scroll nothing.
+        content.layoutSubtreeIfNeeded()
+        panel.makeFirstResponder(content.textView)
     }
 
-    /// AppKit measures the text here; PanelGeometry (GlanceCore, tested)
-    /// decides everything after that.
-    private static func frame(for attributed: NSAttributedString,
-                              args: Args) -> NSRect {
-        let w = CGFloat(args.width ?? Defaults.width)
-        let textWidth = w - bodyTextInset.width * 2
-        let naturalTextHeight = attributed.boundingRect(
-            with: NSSize(width: textWidth,
-                         height: .greatestFiniteMagnitude),
-            options: [.usesLineFragmentOrigin, .usesFontLeading]
-        ).height
-        let h = PanelGeometry.height(
-            naturalTextHeight: naturalTextHeight,
-            requested: args.height.map { CGFloat($0) },
-            hud: args.hud)
-        return PanelGeometry.frame(
-            size: NSSize(width: w, height: h),
-            anchor: args.at,
-            visibleFrame: NSScreen.main?.visibleFrame)
-    }
-
-    private static func chromeBackground(_ palette: ResolvedPalette) -> NSColor {
-        palette.background ?? NSColor(white: 0.118, alpha: 1)
-    }
-
-    /// The NSPanel itself: non-activating, floating, transient; HUD drops
-    /// the title bar and goes transparent so the root's rounded layer shows.
-    private static func makePanel(frame: NSRect, args: Args,
-                                  palette: ResolvedPalette) -> NSPanel {
-        let isHud = args.hud
-        let styleMask: NSWindow.StyleMask = isHud
-            ? [.nonactivatingPanel, .borderless]
-            : [.nonactivatingPanel, .titled, .closable, .resizable]
-        let panel = NSPanel(
-            contentRect: frame,
-            styleMask: styleMask,
-            backing: .buffered,
-            defer: false)
-        if !isHud {
+    private static func makePanel(args: Args, background: NSColor) -> ShellPanel {
+        let panel = makeWindowShell(WindowShellSpec(
+            keyMode: .onDemand,
+            chrome: args.hud ? .borderless
+                             : .titled(resizable: true, closable: true),
+            level: .popUpMenu,
+            collectionBehavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .transient],
+            isOpaque: !args.hud,
+            backgroundColor: args.hud ? .clear : background))
+        if !args.hud {
             panel.title = args.title
         }
-        panel.isFloatingPanel = true
-        panel.hidesOnDeactivate = false
-        panel.becomesKeyOnlyIfNeeded = true
-        panel.level = .popUpMenu
-        panel.collectionBehavior = [.canJoinAllSpaces,
-                                    .fullScreenAuxiliary,
-                                    .transient]
-        panel.isMovableByWindowBackground = true
-        if palette.forceDarkAqua {
-            panel.appearance = NSAppearance(named: .darkAqua)
-        }
-        if isHud {
-            panel.isOpaque = false
-            panel.backgroundColor = .clear
-        } else {
-            panel.isOpaque = true
-            panel.backgroundColor = chromeBackground(palette)
-        }
-        panel.alphaValue = 0  // for the fade-in (present interpolates to 1)
+        // The shell leaves the appearance to the system. In a light one the
+        // find bar, the selection and the scroller would be light on the
+        // dark panel.
+        panel.appearance = NSAppearance(named: .darkAqua)
         return panel
     }
 
-    private static func makeContent(attributed: NSAttributedString,
-                                    frame: NSRect, fontSize: CGFloat,
-                                    palette: ResolvedPalette,
-                                    hud: Bool) -> NSView {
-        // A layer background never tracks appearance changes, so it gets the
-        // concrete chrome color, not windowBackgroundColor (which would bake
-        // in whatever app appearance was current at launch, often light).
-        let root = NSView(frame: NSRect(origin: .zero, size: frame.size))
-        root.autoresizingMask = [.width, .height]
-        root.wantsLayer = true
-        root.layer?.backgroundColor = chromeBackground(palette).cgColor
-        if hud {
-            root.layer?.cornerRadius = hudCornerRadius
-            root.layer?.masksToBounds = true
-        }
-
-        root.addSubview(makeScroll(
-            attributed: attributed, size: frame.size, fontSize: fontSize,
-            textColor: palette.foreground))
-        return root
+    /// SwiftUI lays the text out at the panel's width, and PanelGeometry
+    /// (GlanceCore, tested) decides everything after that. The anchor is the
+    /// top left of the whole panel, title bar included.
+    private static func frame(of panel: NSPanel, showing text: ViewerText,
+                              args: Args) -> NSRect {
+        let width = CGFloat(args.width ?? Defaults.width)
+        let height = PanelGeometry.height(
+            contentHeight: NSHostingView(rootView: text.frame(width: width))
+                .fittingSize.height,
+            requested: args.height.map { CGFloat($0) },
+            hud: args.hud)
+        let content = NSRect(x: 0, y: 0, width: width, height: height)
+        return PanelGeometry.frame(
+            size: panel.frameRect(forContentRect: content).size,
+            anchor: args.at,
+            visibleFrame: NSScreen.main?.visibleFrame)
     }
-
-    /// Internal, not private, for the test target: text taller than the
-    /// panel has to lay out in full, or its tail cannot be scrolled to.
-    static func makeScroll(attributed: NSAttributedString, size: NSSize,
-                           fontSize: CGFloat,
-                           textColor: NSColor) -> NSScrollView {
-        // Transparent, so the root's fixed dark shows through.
-        let scroll = NSScrollView(frame: NSRect(origin: .zero, size: size))
-        scroll.hasVerticalScroller = true
-        scroll.borderType = .noBorder
-        scroll.drawsBackground = false
-        scroll.autoresizingMask = [.width, .height]
-
-        // Explicit TextKit 1 construction, to insert GlanceLayoutManager
-        // (the inline-code pill painter). `NSTextView(frame:)` builds its own
-        // storage / layout, so assemble the stack by hand and pass it via
-        // textContainer. NSTextTable also runs on TextKit 1, so code blocks /
-        // tables keep working.
-        let textStorage = NSTextStorage()
-        let layoutManager = GlanceLayoutManager()
-        textStorage.addLayoutManager(layoutManager)
-        // Unbounded height: a container as tall as the panel lays out the
-        // first panel-height of text and drops the rest.
-        let textContainer = NSTextContainer(size: NSSize(
-            width: size.width, height: .greatestFiniteMagnitude))
-        textContainer.widthTracksTextView = true
-        layoutManager.addTextContainer(textContainer)
-
-        let textView = NSTextView(frame: scroll.bounds,
-                                  textContainer: textContainer)
-        // `init(frame:textContainer:)` leaves the view at its frame height;
-        // it has to grow with the text for the scroll view to have a range.
-        textView.isVerticallyResizable = true
-        textView.isHorizontallyResizable = false
-        textView.minSize = NSSize(width: 0, height: size.height)
-        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude,
-                                  height: CGFloat.greatestFiniteMagnitude)
-        textView.autoresizingMask = [.width]
-        textView.isEditable = false
-        textView.isSelectable = true
-        textView.drawsBackground = false
-        textView.textContainerInset = bodyTextInset
-        textView.font = .systemFont(ofSize: fontSize)
-        textView.textColor = textColor
-        textView.usesFindBar = true
-
-        textView.textStorage?.setAttributedString(attributed)
-        // foregroundColor / typography are settled inside renderAttributed
-        // (each run carries its baked sill role color). Overriding the whole
-        // textView's color here would erase per-run colors like the
-        // blockquote's muted — hands off.
-
-        scroll.documentView = textView
-        return scroll
-    }
-
-    private static func renderAttributed(text: String,
-                                         markdown: Bool,
-                                         fontSize: CGFloat,
-                                         palette: ResolvedPalette) -> NSAttributedString {
-        if markdown {
-            let renderer = MarkdownRenderer(
-                style: rendererStyle(fontSize: fontSize, palette: palette))
-            return renderer.render(text)
-        }
-        let p = NSMutableParagraphStyle()
-        p.lineSpacing = bodyLineSpacing
-        return NSAttributedString(string: text, attributes: [
-            .font: NSFont.systemFont(ofSize: fontSize),
-            .foregroundColor: palette.foreground,
-            .paragraphStyle: p,
-        ])
-    }
-
-    /// Typography from ViewerPanel's constants, colors from the resolved
-    /// palette. The overlays are sill `ink` tiers of `foreground` rather
-    /// than hand-picked white alphas, so they track the theme.
-    private static func rendererStyle(fontSize: CGFloat,
-                                      palette: ResolvedPalette) -> MarkdownRenderer.Style {
-        MarkdownRenderer.Style(
-            baseFontSize: fontSize,
-            bodyLineSpacing: bodyLineSpacing,
-            foreground: palette.foreground,
-            tertiary: palette.tertiary,
-            primary: palette.primary,
-            border: palette.border,
-            inlineCodeBackground: palette.ink(.wash, of: .foreground),
-            codeBlockBackground: palette.ink(.subtle, of: .foreground),
-            tableHeaderBackground: palette.ink(.subtle, of: .foreground),
-            tableOuterBorder: palette.ink(.wash, of: .foreground),
-            blockquoteBar: palette.ink(.strong, of: .foreground),
-            headingUnderline: palette.ink(.subtle, of: .foreground),
-            codeBlockIndent: codeBlockIndent,
-            blockquoteIndent: blockquoteIndent,
-            codeBlockParagraphSpacing: codeBlockParagraphSpacing)
-    }
-
 
     /// Show the panel. It orders front without `makeKey`, so the original
     /// app keeps keyboard focus. Under `--copy` the shown text also goes to
@@ -264,41 +110,20 @@ public final class ViewerPanel: NSObject, NSWindowDelegate {
             pb.clearContents()
             pb.setString(text, forType: .string)
         }
-        panel.orderFrontRegardless()
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = Self.fadeDuration
-            panel.animator().alphaValue = 1
-        }
+        Self.fade.fadeIn(panel)
 
-        // Close on a click outside the panel. Deliberately not installed
-        // under `--sticky` — Esc / ⌘W / the X button become the only
-        // dismiss paths.
-        if !args.sticky {
-            clickOutsideMonitor = NSEvent.addGlobalMonitorForEvents(
-                matching: [.leftMouseDown, .rightMouseDown,
-                           .otherMouseDown]) { [weak self] _ in
-                self?.dismiss()
-            }
+        // Under `--sticky` a click outside does nothing: Esc / ⌘W / the X
+        // button are the only dismiss paths.
+        monitor.onOtherAppClick = !args.sticky
+        monitor.onCommandW = true
+        monitor.onCloseButton = true
+        // `onOutsideClick` is a click in another window of glance, and those
+        // are the text's own menus and share sheets.
+        monitor.start(panel: panel, onEscape: false, onOutsideClick: false) {
+            [weak self] in self?.dismiss()
         }
-
-        // Catch Esc / ⌘W from key input inside the panel (the panel CAN
-        // become key = becomesKeyOnlyIfNeeded makes it key only on a
-        // textView click). Kept under `--sticky` too (the keyboard safety
-        // valve; ⌘C copies without closing / a mis-press can't wedge you).
-        keyDownMonitor = NSEvent.addLocalMonitorForEvents(
-            matching: .keyDown) { [weak self] ev in
-            if ev.keyCode == 53 {   // Esc
-                self?.dismiss()
-                return nil
-            }
-            // ⌘W is macOS's conventional "close" key — insurance when Esc
-            // slips through.
-            if ev.modifierFlags.contains(.command),
-               ev.charactersIgnoringModifiers == "w" {
-                self?.dismiss()
-                return nil
-            }
-            return ev
+        escMonitor.start(panel: panel, onOutsideClick: false) {
+            [weak self] in self?.escape()
         }
 
         // parseArgs rejects --sticky with --auto-close, so no second guard.
@@ -309,38 +134,47 @@ public final class ViewerPanel: NSObject, NSWindowDelegate {
         }
     }
 
-    /// The close button. AppKit would close the panel by itself and tell no
-    /// one, which left the process running with nothing on screen (v2.0.0),
-    /// so the answer is no and `dismiss` closes it.
-    public func windowShouldClose(_ sender: NSWindow) -> Bool {
-        dismiss()
-        return false
+    private func escape() {
+        guard let text = (panel.contentView as? ViewerHostingView)?.textView,
+              let scrollView = text.enclosingScrollView, scrollView.isFindBarVisible
+        else { return dismiss() }
+        scrollView.isFindBarVisible = false
+        // The bar had the focus, and AppKit leaves it nowhere.
+        panel.makeFirstResponder(text)
     }
 
     private func dismiss() {
         log.debug("dismiss")
-        if let m = clickOutsideMonitor {
-            NSEvent.removeMonitor(m)
-            clickOutsideMonitor = nil
-        }
-        if let m = keyDownMonitor {
-            NSEvent.removeMonitor(m)
-            keyDownMonitor = nil
-        }
-        // Fade out, then close + hand off. An immediate close blinks out.
-        // The hand-off rides a timer, not the animation's completionHandler:
-        // with the display asleep Core Animation never completes, and the
-        // process lived until killed (measured 2026-09-05: `--auto-close 1`
-        // logged dismiss at 1 s and was still alive 60 s later; awake, the
-        // same run exits in 1.3 s). The GCD timer fires either way.
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = Self.fadeDuration
-            panel.animator().alphaValue = 0
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.fadeDuration) {
+        monitor.stop()
+        escMonitor.stop()
+        Self.fade.fadeOut(panel)
+        // `ShellFade` reports no end, so the hand-off waits as long as the
+        // fade on a timer of its own. The panel leaves the screen here too:
+        // nothing says which of the two timers runs first.
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.fade.duration) {
             [panel, onDismiss] in
-            panel.close()
+            panel.orderOut(nil)
             onDismiss()
         }
     }
+}
+
+/// Hands a click beside the text to the text: it takes key, so Esc works, and
+/// a drag from the margin selects. sill's text view ends where the text does,
+/// and what the margin and the space below it hit takes no click.
+private final class ViewerHostingView: NSHostingView<ViewerContent> {
+    /// nil until the first layout.
+    var textView: NSText? { subtree.lazy.compactMap { $0 as? NSText }.first }
+
+    override func mouseDown(with event: NSEvent) {
+        guard let textView else { return super.mouseDown(with: event) }
+        window?.makeKey()
+        window?.makeFirstResponder(textView)
+        textView.mouseDown(with: event)
+    }
+}
+
+private extension NSView {
+    /// This view and every view in it, depth first.
+    var subtree: [NSView] { [self] + subviews.flatMap(\.subtree) }
 }
