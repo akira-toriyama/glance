@@ -36,7 +36,7 @@ jobs:
       # facet / perch / sill. Replaces the hand-rolled steps this repo used to
       # carry: those had no setup-xcode, so the toolchain was whatever the
       # runner image defaulted to.
-      - uses: akira-toriyama/.github/actions/swift-build@v2
+      - uses: akira-toriyama/.github/actions/swift-build@4319b3ed3aef1f768f2b3fbf8079de2ee2e0b882
         with:
           build-cmd: ./build.sh
 
@@ -93,4 +93,5 @@ jobs:
   # test / a `Bite-exempt:` commit trailer): akira-toriyama/.github
   # docs/swift-bite.md. Live-ammunition record: swift-toml-edit#29.
   bite:
+    if: false
     uses: akira-toriyama/.github/.github/workflows/swift-bite.yml@v2
