@@ -1,5 +1,5 @@
 /// The version `glance --version` prints. One declaration, read by
-/// `GlanceApp` only (glance is a bare binary — no Info.plist to mirror).
+/// `GlanceCLI` only (glance is a bare binary — no Info.plist to mirror).
 ///
 /// Not derived from git on purpose: glyph's rolling draft cuts the release
 /// tag on a commit that already exists and never rewrites the source, and
