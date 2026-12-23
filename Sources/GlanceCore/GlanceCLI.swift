@@ -26,6 +26,7 @@ public enum GlanceCLI {
             modifiers: modifiers,
             exitCodes: [
                 CLIKit.ExitCode.ok: "also: stdin is empty, and no panel is shown",
+                notUTF8: "stdin is not UTF-8 text",
             ],
             footer: """
             EXAMPLES
@@ -42,7 +43,10 @@ public enum GlanceCLI {
                 } catch {
                     return .fail(CLIKit.ExitCode.usage, "glance: \(error.reason). See `glance --help`.")
                 }
-                let text = String(data: readStdin(), encoding: .utf8) ?? ""
+                guard let text = String(data: readStdin(), encoding: .utf8) else {
+                    return .fail(notUTF8, "glance: stdin is not UTF-8 text. Convert it first: "
+                        + "`… | iconv -f <encoding> -t UTF-8 | glance`.")
+                }
                 log.debug("stdin: \(text.count) chars; markdown=\(args.markdown) "
                     + "title=\(args.title.isEmpty ? "—" : args.title)")
                 // Empty input is a silent no-op (when curl fails in a
@@ -55,6 +59,8 @@ public enum GlanceCLI {
                 return .ok()
             })
     }
+
+    private static let notUTF8: Int32 = 1
 
     /// The numbers come from `Defaults`, so help quotes the ones the panel uses.
     private static var modifiers: [CLIKit.Modifier] {

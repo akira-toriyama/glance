@@ -114,6 +114,7 @@ commit の前に、`swift build` と `swift test` の両方を手元で通す。
   build.yml の "Binary alone shows a panel" の step は、`.build` をよそへ移したうえで、空のディレクトリから binary を
   動かす。
 - **空の stdin は no-op**: pipeline の上流が何も出さなかったときに、空の panel を決して出さない（= 静かに exit 0）。
+  UTF-8 でない stdin は空として扱わず、stderr に 1 行出して exit 1 にする。
 - **network を呼ばない**: HTTP は pipeline の上流の仕事。glance は表示だけをする。
 
 ### 決着済みの scope（再提案しない）

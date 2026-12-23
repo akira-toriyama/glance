@@ -90,6 +90,14 @@ final class GlanceCLITests: XCTestCase {
         XCTAssertNil(run.shown)
     }
 
+    func testStdinThatIsNotUTF8IsReportedAndNotShown() {
+        // "あ" in Shift_JIS.
+        let run = dispatch([], stdin: Data([0x82, 0xA0]))
+        XCTAssertEqual(run.outcome, .fail(1, "glance: stdin is not UTF-8 text. Convert it first: "
+            + "`… | iconv -f <encoding> -t UTF-8 | glance`."))
+        XCTAssertNil(run.shown)
+    }
+
     // MARK: What is refused
 
     func testArgvThatTheGrammarDoesNotHoldIsRefused() {

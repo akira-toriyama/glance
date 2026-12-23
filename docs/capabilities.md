@@ -169,4 +169,5 @@ side by side.
 - **The command line** is a `CLIKit` grammar without domains, which sill has from
   `13.1.0`. One row of section 4 changed: a flag given twice is a usage error. `--help`
   and `--version` still work after other flags. Numbers that are not finite (`nan`,
-  `inf`) are refused as well. Test `GlanceCLITests` pins these.
+  `inf`) are refused as well, and stdin that is not UTF-8 is an error with exit 1, where
+  2.0.1 showed nothing and exited 0. Test `GlanceCLITests` pins these.

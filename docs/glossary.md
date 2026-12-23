@@ -141,7 +141,8 @@ and the usage errors come from it. What a value means is judged by
 ### stdin pipeline
 glance's **only input path**. HTTP calls etc. are the **upstream's job**;
 glance just displays the received string. Empty stdin is a **no-op** (quiet
-exit 0, never an empty panel).
+exit 0, never an empty panel). Stdin that is not UTF-8 is an error: one line
+on stderr and exit 1.
 - **Don't call it:** input, source, data feed
 
 ### `--auto-close`

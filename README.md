@@ -142,6 +142,7 @@ FLAGS
 EXIT CODES
   0   success
       also: stdin is empty, and no panel is shown
+  1   stdin is not UTF-8 text
   2   usage error (stderr says why)
 
 EXAMPLES
@@ -189,7 +190,8 @@ The panel goes away when:
 ## Troubleshooting
 
 - **Panel doesn't appear**: check `./bin/glance --version` builds & runs, then
-  pipe non-empty text. Empty stdin is a deliberate no-op.
+  pipe non-empty text. Empty stdin is a deliberate no-op. Text that is not
+  UTF-8 is refused with a line on stderr and exit 1.
 - **Panel steals focus**: shouldn't happen by design (`.nonactivatingPanel`).
   If it does, file a bug with reproduction.
 - **Long code line doesn't wrap nicely**: code blocks wrap at the
