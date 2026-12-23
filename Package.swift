@@ -50,7 +50,7 @@ let package = Package(
         // resolve. glance's one theme reference is the typed
         // `Theme.catppuccinMocha`, so a catalog cut breaks the build rather
         // than repainting.
-        .package(url: "https://github.com/akira-toriyama/sill", .upToNextMinor(from: "11.1.0")),
+        .package(url: "https://github.com/akira-toriyama/sill", .upToNextMinor(from: "13.1.0")),
     ],
     targets: [
         .target(name: "GlanceCore",
