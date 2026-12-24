@@ -195,9 +195,8 @@ one-shot）なので、yabai 式の domain-verb 文法の外にあり、CLIKit �
 表に無い workflow と、表の `commit-lint.yml` と `taplo.yml` は、fleet-sync が配る正本の写しで、先頭の行にそう書いて
 ある。repo ごとの写しは決して編集せず、`akira-toriyama/.github` にある元を変えて、fleet-sync に行き渡らせる。
 
-`update-tap.yml` には `HOMEBREW_TAP_DEPLOY_KEY` が要る（tap の write 権限の deploy key の秘密鍵の側。fleet-sync が各 repo に
-配る — t-6bhz）。認証はこの鍵だけで、repo にこの secret が無ければ、run は tap を checkout する前に、直し方を示して
-失敗する。
+release の手順の正本は、hub の [docs/app-release.md](https://github.com/akira-toriyama/.github/blob/main/docs/app-release.md)。draft の
+公開、tap への反映、`update-tap.yml` が失敗したときの直し方と、ほかのアプリと違う点がある。
 
 ## 参照（house style の出どころ）
 
