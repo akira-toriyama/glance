@@ -233,8 +233,9 @@ swift test                 # XCTest (GlanceCoreTests + GlanceAdapterMacOSTests);
     `PaletteKit`, one fixed preset) and the logger (`LogKit`)
 - Commit convention: gitmoji-driven
   (`glyph hook install` writes a local commit-msg hook that validates it)
-- Release: `release.yml` → rolling draft. Publish in GitHub UI →
-  `update-tap.yml` copies `packaging/homebrew/glance.rb` to the tap
+- Release:
+  [Releasing a family app](https://github.com/akira-toriyama/.github/blob/main/docs/app-release.md)
+  is the procedure and lists what differs in glance
 - Version: `build.sh` and the tap formula link it into the binary, and
   `--version` reads it from there; no source file holds it. `build.sh`
   takes it from `RELEASE_TAG`, else from `git describe`. A plain
