@@ -89,7 +89,7 @@ in the [glossary](docs/glossary.md#where-glance-sits).
 ## Requirements
 
 - macOS 26+ (Tahoe)
-- Xcode Command Line Tools (`swift`)
+- Xcode Command Line Tools (`swift`), except for the prebuilt binary
 - No special permissions
 
 ## Install

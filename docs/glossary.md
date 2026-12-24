@@ -161,9 +161,9 @@ Parsed into one `Anchor(x:y:)` value, so half an anchor cannot exist.
 
 ### `--copy`
 The CLI flag that pbcopies the body **alongside** displaying it. Display
-is the lead role, so the clipboard write happens after the panel shows.
+is the lead role, and the clipboard write goes with it.
 For the paste-the-translation-later flow.
-- Code: [`Sources/GlanceApp/Main.swift`](../Sources/GlanceApp/Main.swift) / `ViewerPanel.present(copy:)`
+- Code: [`Sources/GlanceAdapterMacOS/ViewerPanel.swift`](../Sources/GlanceAdapterMacOS/ViewerPanel.swift) (`ViewerPanel.present()`)
 - **Don't call it:** clipboard mode, pbcopy flag
 
 ### `--font-size <pt>`
