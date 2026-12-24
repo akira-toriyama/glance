@@ -184,7 +184,7 @@ one-shot）なので、yabai 式の domain-verb 文法の外にあり、CLIKit �
 
 | ファイル | 役割 |
 |---|---|
-| `build.yml` | PR で: `./build.sh` + `swift test` + `--version` の sanity check + README § CLI ≡ `--help` の diff + binary 単独での panel の表示。macos runner で動く |
+| `build.yml` | PR で: `./build.sh` + `swift test` + `--version` の sanity check + README § CLI ≡ `--help` の diff + binary 単独での panel の表示。macos runner で動く。`bite` の job は、PR の新しい test が直す前の source で落ちることを確かめる |
 | `shellcheck.yml` | shell script の lint |
 | `commit-lint.yml` | commit / PR のタイトルが規約に従っているか（reusable に委ねる） |
 | `glossary.yml` | `docs/glossary.md` から glossary の SPA を build し、GitHub Pages に deploy する（PR では build だけ） |
@@ -192,9 +192,8 @@ one-shot）なので、yabai 式の domain-verb 文法の外にあり、CLIKit �
 | `release.yml` | glyph の reusable（binary mode）に委ねる — semver/notes は gitmoji から導き、rolling draft を upsert する。版は source のどこにも無い: `build.sh` と formula が binary に入れ、`--version` がそこから読む |
 | `update-tap.yml` | release の publish の後に、`packaging/homebrew/glance.rb` を `akira-toriyama/homebrew-tap` に写す |
 
-残りの 5 つ（`actionlint.yml` / `repo-policy.yml` / `task-lane.yml` / `version-preview.yml` / `zizmor.yml`）と、上の
-`commit-lint.yml` と `taplo.yml` は、fleet-sync が配る正本の写し。repo ごとの写しは決して編集せず、
-`akira-toriyama/.github` にある元を変えて、fleet-sync に行き渡らせる。
+表に無い workflow と、表の `commit-lint.yml` と `taplo.yml` は、fleet-sync が配る正本の写しで、先頭の行にそう書いて
+ある。repo ごとの写しは決して編集せず、`akira-toriyama/.github` にある元を変えて、fleet-sync に行き渡らせる。
 
 `update-tap.yml` には `HOMEBREW_TAP_DEPLOY_KEY` が要る（tap の write 権限の deploy key の秘密鍵の側。fleet-sync が各 repo に
 配る — t-6bhz）。認証はこの鍵だけで、repo にこの secret が無ければ、run は tap を checkout する前に、直し方を示して

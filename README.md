@@ -100,6 +100,11 @@ Homebrew:
 brew install akira-toriyama/tap/glance
 ```
 
+Or take the prebuilt `glance` from the
+[latest release](https://github.com/akira-toriyama/glance/releases/latest). It is
+signed ad-hoc and not notarized, so the release notes give the two commands that
+make it run.
+
 Or from source:
 
 ```sh

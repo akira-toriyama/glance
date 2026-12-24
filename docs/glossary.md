@@ -69,8 +69,8 @@ flowchart TB
 
 ### GlanceCore
 The **pure-logic layer**. `GlanceCLI` / `Args` / `Defaults` /
-`PanelGeometry` / the `log` instance (sill `LogKit`) live here. Foundation only — no AppKit. The unit-testable range under
-XCTest.
+`PanelGeometry` / the `log` instance (sill `LogKit`) live here. Foundation
+only — no AppKit, so its tests need no window.
 - Location: [`Sources/GlanceCore/`](../Sources/GlanceCore/)
 - **Don't call it:** parser module, domain layer
 
@@ -101,8 +101,8 @@ preserving the source app's focus).
 ### non-activating panel
 The root of `ViewerPanel`'s behavior — the canonical name for **never
 stealing focus**. Achieved by the combination of the `.nonactivatingPanel`
-style mask + `becomesKeyOnlyIfNeeded` + `orderFrontRegardless()` (never
-`makeKey()`).
+style mask + `becomesKeyOnlyIfNeeded` + `orderFrontRegardless()`. Only a click
+in the panel makes it key.
 - **Don't call it:** floating window, tool window, hud
 
 ### markdown rendering
@@ -176,7 +176,7 @@ steps.
 Borderless HUD mode. Drops the title bar / close button / resize for a
 rounded "notification-like" rectangle. For short toasts. Mutually
 exclusive with `--sticky`.
-- Code: [`Sources/GlanceAdapterMacOS/ViewerPanel.swift`](../Sources/GlanceAdapterMacOS/ViewerPanel.swift) (the `.borderless` style mask)
+- Code: [`Sources/GlanceAdapterMacOS/ViewerPanel.swift`](../Sources/GlanceAdapterMacOS/ViewerPanel.swift) (the `.borderless` chrome of sill's `WindowShellSpec`)
 - **Don't call it:** toast, notification, banner
 
 ### `--sticky`
