@@ -172,9 +172,9 @@ one-shot）なので、yabai 式の domain-verb 文法の外にあり、CLIKit �
 
 ## 規約
 
-- **Commit**: gitmoji 駆動 — `<:gitmoji:>[(<scope>)][!] <subject>`。先頭の `:code:` が type そのもの（Conventional の
-  `<type>` の語は廃止。古い `<type>(scope):` の token は、lint が受け入れて無視するので、古い履歴は通る）。機械の正本は
-  `glyph rules`。local の hook は `glyph hook install` で入れる
+- **Commit**: 文法の正本は、この repo の [glyph.toml](glyph.toml)。文章の規則は、fleet の
+  [CONTRIBUTING.md](https://github.com/akira-toriyama/.github/blob/main/CONTRIBUTING.md)。shortcode は `glyph emoji` の
+  一覧から選ぶ。local の hook は `glyph hook install` で入れる
 - **PR**: タイトルは同じ形式を使う（`commit-lint.yml` が検査する）。
 - **コメント**: WHY を書く。WHAT は識別子が語る。docstring を積み重ねない。
 - **依存**: SwiftPM での追加はしてよい。license は MIT / Apache-2 互換に限る。`Package.swift` への追加は、PR の説明で
