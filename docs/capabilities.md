@@ -5,7 +5,7 @@ What glance could do before its panel and its Markdown renderer moved onto
 serves: **a migration never removes a capability.** A row leaves this table only by a
 decision of the maintainer, recorded on the row.
 
-The move shipped in glance 3.0.0, on sill `13.1.0`. Sections 1 to 5 are the state before
+The move shipped in glance 3.0.0, on sill `13.2.0`. Sections 1 to 5 are the state before
 it. [Section 6](#6-where-the-app-and-its-documents-disagreed) says which side won where
 the app and its documents disagreed, and [section 7](#7-after-the-move) holds what was
 measured on the new build.
