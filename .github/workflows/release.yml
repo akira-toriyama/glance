@@ -9,8 +9,8 @@ name: Release
 # ref); this file supplies only glance's binary name + install prose. glance
 # ships a bare `bin/glance` binary (built by ./build.sh), not an .app bundle,
 # so it pins the reusable's `binary:` input — the first binary-mode caller.
-# The git-cliff era config (cliff.toml) is gone — the classification table
-# lives inside the glyph binary (`glyph rules`). The old inline workflow's
+# The git-cliff era config (cliff.toml) is gone — the patterns that classify a
+# commit live in this repo's glyph.toml. The old inline workflow's
 # published-release protections are subsumed: glyph writes drafts only, and
 # the published floor guards the tag space.
 on:
