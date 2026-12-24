@@ -22,6 +22,7 @@ final class GlanceCLITests: XCTestCase {
     private func dispatch(_ argv: [String], stdin: Data = Data("text".utf8)) -> Run {
         let recorder = Recorder()
         let grammar = GlanceCLI.grammar(
+            version: "9.9.9",
             readStdin: {
                 recorder.stdinReads += 1
                 return stdin
@@ -137,7 +138,7 @@ final class GlanceCLITests: XCTestCase {
     func testHelpAndVersionAnswerWithoutReadingStdin() throws {
         for argv in [["--version"], ["-V"], ["--markdown", "--version"]] {
             let run = dispatch(argv)
-            XCTAssertEqual(run.outcome, .ok("glance \(GlanceVersion.current)"), "\(argv)")
+            XCTAssertEqual(run.outcome, .ok("glance 9.9.9"), "\(argv)")
             XCTAssertEqual(run.stdinReads, 0, "\(argv)")
         }
         for argv in [["--help"], ["-h"], ["--markdown", "--help"]] {

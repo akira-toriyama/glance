@@ -42,9 +42,8 @@ Sources/
   GlanceCore/             純粋なロジック: CLI（sill の CLIKit の文法表
                           GlanceCLI と、値の意味を判定する Args）、Defaults、PanelGeometry
                           （auto-height の clamp / anchor → frame / 画面内への
-                          clamp）、GlanceVersion、`log` の instance（sill の
-                          LogKit）。Foundation のみ — AppKit は無し。
-                          XCTest で unit test できる。
+                          clamp）、`log` の instance（sill の LogKit）。
+                          Foundation のみ — AppKit は無し。XCTest で unit test できる。
   GlanceAdapterMacOS/     ViewerPanel: sill の窓殻（ThemeKit）を作り、置き、
                           fade させ、dismiss する。ViewerContent: その中の
                           SwiftUI（ScrollView と、sill の MarkdownKitUI の
@@ -80,7 +79,7 @@ build は SwiftPM（`swift build -c release`）。`build.sh` はそれを包み�
 `SIGNING_CN` に書く。
 
 本番の配置も `~/.local/bin/glance`（daemon ではないので LaunchAgent は無い）か、Homebrew の
-`akira-toriyama/tap/glance`（formula は release tag の tarball を素の `swift build` で build する。
+`akira-toriyama/tap/glance`（formula は release tag の tarball を `swift build` で build し、版を binary に入れる。
 formula の正本は [packaging/homebrew/glance.rb](packaging/homebrew/glance.rb)）。
 
 commit の前に、`swift build` と `swift test` の両方を手元で通す。どの toolchain で動くかと、`no such module 'XCTest'`
@@ -190,7 +189,7 @@ one-shot）なので、yabai 式の domain-verb 文法の外にあり、CLIKit �
 | `commit-lint.yml` | commit / PR のタイトルが規約に従っているか（reusable に委ねる） |
 | `glossary.yml` | `docs/glossary.md` から glossary の SPA を build し、GitHub Pages に deploy する（PR では build だけ） |
 | `taplo.yml` | `**/*.toml` の TOML の lint（reusable に委ねる） |
-| `release.yml` | glyph の reusable（binary mode）に委ねる — semver/notes は gitmoji から導き、rolling draft を upsert する。`version-sync` の job は、`GlanceVersion.current`（`Sources/GlanceCore/Version.swift`）≠ draft の tag なら失敗する: 判定を動かす PR が定数を上げる（glyph は source を決して書き換えない。tap の formula の `brew test` が `--version` を assert する） |
+| `release.yml` | glyph の reusable（binary mode）に委ねる — semver/notes は gitmoji から導き、rolling draft を upsert する。版は source のどこにも無い: `build.sh` と formula が binary に入れ、`--version` がそこから読む |
 | `update-tap.yml` | release の publish の後に、`packaging/homebrew/glance.rb` を `akira-toriyama/homebrew-tap` に写す |
 
 残りの 5 つ（`actionlint.yml` / `repo-policy.yml` / `task-lane.yml` / `version-preview.yml` / `zizmor.yml`）と、上の

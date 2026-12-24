@@ -12,11 +12,21 @@ enum GlanceApp {
     @MainActor
     static func main() {
         let grammar = GlanceCLI.grammar(
+            version: version,
             readStdin: { FileHandle.standardInput.readDataToEndOfFile() },
             present: runViewer)
         if let outcome = CLIKit.dispatch(Array(CommandLine.arguments.dropFirst()), grammar) {
             CLIKit.finish(outcome)
         }
+    }
+
+    /// The version that build.sh and the Homebrew formula link into the
+    /// binary, as a plist in `__TEXT,__info_plist`. glance has no bundle, so
+    /// `Bundle.main` reads that plist. A plain `swift build` links no plist, so
+    /// its binary says it is a development build instead of a stale number.
+    static var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+            ?? "(development build)"
     }
 
     /// Returns only if AppKit's run loop does: `terminate` exits the process.

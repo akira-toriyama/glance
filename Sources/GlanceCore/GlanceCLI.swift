@@ -7,20 +7,23 @@ import Foundation
 /// and every usage error about a flag's shape; `Args.init(_:)` judges what the
 /// values mean.
 ///
-/// Lives in GlanceCore, not the executable, with stdin and the panel as
-/// parameters, so `GlanceCLITests` can dispatch any argv without a panel.
+/// Lives in GlanceCore, not the executable, with the version, stdin and the
+/// panel as parameters, so `GlanceCLITests` can dispatch any argv without a
+/// panel.
 public enum GlanceCLI {
 
     /// - Parameters:
+    ///   - version: what `--version` prints after the tool's name.
     ///   - readStdin: called once, and only after every flag is judged, so a
     ///     bad flag fails before glance waits for input.
     ///   - present: shows the panel and runs until it is dismissed.
     public static func grammar(
+        version: String,
         readStdin: @escaping @MainActor @Sendable () -> Data,
         present: @escaping @MainActor @Sendable (String, Args) -> Void
     ) -> CLIKit.Grammar {
         CLIKit.Grammar(
-            tool: "glance", version: GlanceVersion.current,
+            tool: "glance", version: version,
             summary: "display stdin in a non-activating macOS popover",
             bare: "show stdin in a floating panel;\nthe source app keeps the keyboard focus",
             modifiers: modifiers,
