@@ -109,7 +109,12 @@ some-cmd | tee /tmp/glance-in.txt | glance --markdown --title 'debug'
 
 `glance` is deliberately quiet on empty stdin (exits 0 with no panel),
 so "nothing happened" usually means the pipeline upstream produced
-nothing.
+nothing. Text that is not UTF-8 is refused instead, with one line on
+stderr and exit 1. Convert it on the way:
+
+```sh
+iconv -f SHIFT_JIS -t UTF-8 notes.txt | glance --title 'Notes'
+```
 
 ## Where `glance` fits
 

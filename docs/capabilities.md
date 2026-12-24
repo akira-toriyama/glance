@@ -161,7 +161,7 @@ side by side.
   scrolled only after a second click. glance gives the text the focus before the panel is
   shown.
 - **A press on the title bar dismisses the panel** unless `--sticky` is set, in 2.0.1 and
-  in the new build. The window server also reports it as a press in another app.
+  on sill before `11.2.1`. The window server also reports it as a press in another app.
   Unverified with a real mouse: the measurement used synthetic events.
 - **The look.** The same Markdown takes the same lines at the same width. The gap after a
   table, a quote or a code block is wider, as section 3 says. A text that fits the panel
