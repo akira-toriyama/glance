@@ -231,7 +231,7 @@ swift test                 # XCTest (GlanceCoreTests + GlanceAdapterMacOSTests);
     family's shared parts: the command line (`CLIKit`), the panel
     (`ThemeKit`), the text (`MarkdownKitUI`), the colors (`Palette` /
     `PaletteKit`, one fixed preset) and the logger (`LogKit`)
-- Commit convention: gitmoji-driven
+- Commit convention: the patterns in [glyph.toml](glyph.toml)
   (`glyph hook install` writes a local commit-msg hook that validates it)
 - Release:
   [Releasing a family app](https://github.com/akira-toriyama/.github/blob/main/docs/app-release.md)
