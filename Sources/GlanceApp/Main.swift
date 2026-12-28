@@ -4,9 +4,6 @@ import Foundation
 import GlanceAdapterMacOS
 import GlanceCore
 
-/// `@main enum`, not a top-level main.swift: an executable target with
-/// top-level code cannot be `@testable import`ed. Same pattern as facet /
-/// chord / perch.
 @main
 enum GlanceApp {
     @MainActor

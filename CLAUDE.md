@@ -189,7 +189,7 @@ one-shot）なので、yabai 式の domain-verb 文法の外にあり、CLIKit �
 | `commit-lint.yml` | commit / PR のタイトルが規約に従っているか（reusable に委ねる） |
 | `glossary.yml` | `docs/glossary.md` から glossary の SPA を build し、GitHub Pages に deploy する（PR では build だけ） |
 | `taplo.yml` | `**/*.toml` の TOML の lint（reusable に委ねる） |
-| `release.yml` | glyph の reusable（binary mode）に委ねる — semver/notes は gitmoji から導き、rolling draft を upsert する。版は source のどこにも無い: `build.sh` と formula が binary に入れ、`--version` がそこから読む |
+| `release.yml` | glyph の reusable（binary mode）に委ねる — semver/notes は commit の sigil から導き、rolling draft を upsert する。版は source のどこにも無い: `build.sh` と formula が binary に入れ、`--version` がそこから読む |
 | `update-tap.yml` | release の publish の後に、`packaging/homebrew/glance.rb` を `akira-toriyama/homebrew-tap` に写す |
 
 表に無い workflow と、表の `commit-lint.yml` と `taplo.yml` は、fleet-sync が配る正本の写しで、先頭の行にそう書いて
