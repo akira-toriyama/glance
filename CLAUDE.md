@@ -128,8 +128,9 @@ commit の前に、`swift build` と `swift test` の両方を手元で通す。
 
 flag の reference は `glance --help` で、sill の `CLIKit` が GlanceCore の文法表 `GlanceCLI` から描画する。表は数を
 `Defaults` から引く（panel の幅 / 本文の font size / auto-height の clamp / 文の余白は `Defaults` だけにあり、ほかの
-どこにも無い）。文法の規則と宣言のしかたの正本は、sill の
-[docs/clikit.md](https://github.com/akira-toriyama/sill/blob/main/docs/clikit.md) である。
+どこにも無い）。文法の規則の正本は、sill の
+[CLIKit.swift](https://github.com/akira-toriyama/sill/blob/main/Sources/CLIKit/CLIKit.swift) の冒頭で、宣言のしかたは
+[docs/clikit.md](https://github.com/akira-toriyama/sill/blob/main/docs/clikit.md) にある。
 README § CLI はその出力をそのまま貼ったもので、build.yml が両者を diff する。だから help の変更は、同じ PR での README の
 変更でもある。このファイルは 3 つ目の写しを持たず、help の text が示せない規則だけを持つ:
 
