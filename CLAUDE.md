@@ -128,7 +128,8 @@ commit の前に、`swift build` と `swift test` の両方を手元で通す。
 
 flag の reference は `glance --help` で、sill の `CLIKit` が GlanceCore の文法表 `GlanceCLI` から描画する。表は数を
 `Defaults` から引く（panel の幅 / 本文の font size / auto-height の clamp / 文の余白は `Defaults` だけにあり、ほかの
-どこにも無い）。文法の規則と、採用の手順は sill の
+どこにも無い）。文法の規則の正本は、sill の
+[CLIKit.swift](https://github.com/akira-toriyama/sill/blob/main/Sources/CLIKit/CLIKit.swift) の冒頭で、宣言のしかたは
 [docs/clikit.md](https://github.com/akira-toriyama/sill/blob/main/docs/clikit.md) にある。
 README § CLI はその出力をそのまま貼ったもので、build.yml が両者を diff する。だから help の変更は、同じ PR での README の
 変更でもある。このファイルは 3 つ目の写しを持たず、help の text が示せない規則だけを持つ:
@@ -138,17 +139,14 @@ flag の形（未知の flag、値の数、2 回目の同じ flag）は CLIKit �
 大きさを取る option（`--auto-close` / `--width` / `--height` / `--font-size`）は、0 と負の数を拒む。「0 = off」という
 書き方は無い。flag を省く。stdin を読むのは、すべての flag を判定した後: 誤った flag は、入力を待たずに失敗する。
 
-**atelier Phase 3（family の CLI 文法の統一）: glance に domain と verb は無い。** データ処理（stdin→panel の
-one-shot）なので、yabai 式の domain-verb 文法の外にあり、CLIKit の domain の無い文法を使う。横断的な副規約には適合して
-いる:
+**glance に domain と verb は無い。** データ処理（stdin→panel の one-shot）なので、yabai 式の domain-verb 文法の外に
+あり、CLIKit の domain の無い文法を使う。family に共通の規則には従う:
 
 - canonical-only — 短い alias は、family の例外である `-h` / `-V` だけ（ほかに素の flag の alias は無い）。
   `--at <x> <y>` は、すでに空白区切り。
 - 未知の flag は、はっきり失敗させる: stderr + **exit 2**（黙った fallback は無い）。
 - **守り通す例外**: 空の stdin は**黙った exit 0**（上流が何も返さないときに、空の panel を決して出さない = Unix filter の
   末尾。`GlanceCLI` の guard）。
-
-正本: [cli-grammar.md](https://github.com/akira-toriyama/atelier/blob/main/docs/cli-grammar.md)。
 
 ## デバッグ
 
@@ -215,14 +213,14 @@ glance の style は、意図して次のものに揃えている:
 - [wand](https://github.com/akira-toriyama/wand) — `wand tome --open` が action を選ぶ UI を出す。click された項目の
   action-cmd が、pipeline の末尾で glance を呼ぶ。
 
-## 共有 library（atelier）
+## 共有 library
 
-このアプリは、swift のアプリ family の共有 library に乗っている（計画:
-[atelier](https://github.com/akira-toriyama/atelier)）。共有 library が持つ責務は、**library の側で拡張し、決して
+このアプリは、swift のアプリ family の共有 library に乗っている。共有 library が持つ責務は、**library の側で拡張し、決して
 再実装しない**（最終的な目標: 「facet の theme を真似て」と二度と言わない）。module → target の正確な配線は、
 [Package.swift](Package.swift) が正本。
 
-- **[sill](https://github.com/akira-toriyama/sill)** — 共有の theming の土台。設計 →
+- **[sill](https://github.com/akira-toriyama/sill)** — 共有の theming の土台。設計の正本は、sill の
+  [`README.md`](https://github.com/akira-toriyama/sill/blob/main/README.md) と
   [`docs/DESIGN.md`](https://github.com/akira-toriyama/sill/blob/main/docs/DESIGN.md)。
   glance が使うもの: `CLIKit`（CLI の文法表。`GlanceCore` から使う）、`ThemeKit`（窓殻、fade、dismiss）、
   `MarkdownKitUI`（選択できる文）、`Palette` / `PaletteKit`（theming）、
@@ -230,7 +228,8 @@ glance の style は、意図して次のものに揃えている:
 - **[swift-toml-edit](https://github.com/akira-toriyama/swift-toml-edit)**（family で唯一の TOML の実装）は、glance では
   **使っていない**（config.toml を持たない、データ処理のアプリ）。
 
-## Roadmap の board（GitHub Projects）
+## ロードマップの board / task の管理
 
-issue の操作（集約の Project "roadmap" #5、既定は Inbox / Status の流れ / `Closes #N`）は、family 全体の方針。正本 →
-https://github.com/akira-toriyama/atelier/blob/main/docs/roadmap-board.md
+glance の task は、private repo [`akira-toriyama/projects`](https://github.com/akira-toriyama/projects) の
+furrow board にある。運用の規則は、その
+[CLAUDE.md](https://github.com/akira-toriyama/projects/blob/main/CLAUDE.md) である。

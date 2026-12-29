@@ -31,7 +31,7 @@ let package = Package(
         .library(name: "GlanceCore", targets: ["GlanceCore"]),
     ],
     dependencies: [
-        // sill — the swift app family's shared library (plan atelier).
+        // sill — the swift app family's shared library.
         // glance consumes `CLIKit` (the command-line grammar) and `LogKit`
         // (the `/tmp/glance.log` + `GLANCE_DEBUG` logger), both pure and
         // linked from GlanceCore, `ThemeKit` (the window shell: the panel,
