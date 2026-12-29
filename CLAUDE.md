@@ -187,7 +187,6 @@ one-shot）なので、yabai 式の domain-verb 文法の外にあり、CLIKit �
 | `build.yml` | PR で: `./build.sh` + `swift test` + `--version` の sanity check + README § CLI ≡ `--help` の diff + binary 単独での panel の表示。macos runner で動く。`bite` の job は、PR の新しい test が直す前の source で落ちることを確かめる |
 | `shellcheck.yml` | shell script の lint |
 | `commit-lint.yml` | commit / PR のタイトルが規約に従っているか（reusable に委ねる） |
-| `glossary.yml` | `docs/glossary.md` から glossary の SPA を build し、GitHub Pages に deploy する（PR では build だけ） |
 | `taplo.yml` | `**/*.toml` の TOML の lint（reusable に委ねる） |
 | `release.yml` | glyph の reusable（binary mode）に委ねる — semver/notes は commit の sigil から導き、rolling draft を upsert する。版は source のどこにも無い: `build.sh` と formula が binary に入れ、`--version` がそこから読む |
 | `update-tap.yml` | release の publish の後に、`packaging/homebrew/glance.rb` を `akira-toriyama/homebrew-tap` に写す |
